@@ -1,0 +1,86 @@
+<%- include('../partials/header') %>
+
+<style>
+.sug-grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+.sug-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.sug-title { font-size: 0.92rem; font-weight: 700; color: var(--text-bright); }
+.sug-desc { font-size: 0.82rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.5; }
+.sug-meta { font-size: 0.68rem; color: var(--text-muted); margin-top: 8px; display: flex; gap: 10px; align-items: center; }
+.sug-status { padding: 2px 8px; border-radius: 8px; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; }
+.sug-status.pending { background: rgba(253,230,138,0.15); color: var(--neon-yellow); }
+.sug-status.approved { background: rgba(110,231,183,0.15); color: var(--neon-mint); }
+.sug-status.denied { background: rgba(252,165,165,0.15); color: var(--neon-peach); }
+.sug-response { font-size: 0.78rem; color: var(--text-primary); margin-top: 8px; padding: 8px 12px; background: var(--bg-input); border-radius: var(--radius-sm); border-left: 2px solid var(--accent); }
+.sug-review { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+@media (max-width: 768px) { .sug-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="section-header">
+  <h1 class="section-title">💡 Suggestions</h1>
+</div>
+
+<% if (typeof success !== 'undefined' && require('url').parse(require('url').format({query: require('querystring').parse(require('url').parse(typeof req !== 'undefined' ? req.url : '').query || '')})).query) { %>
+<% } %>
+
+<div class="sug-grid">
+  <!-- Submit form -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Submit an Idea</div>
+        <div class="card-subtitle">Share your suggestions for improving the community.</div>
+      </div>
+      <form method="POST" action="/suggestions">
+        <div class="form-group">
+          <label class="form-label">Title</label>
+          <input type="text" name="title" class="form-input" required placeholder="Your suggestion title">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-textarea" required placeholder="Describe your idea in detail..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit Suggestion</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Suggestions list -->
+  <div>
+    <% if (suggestions.length === 0) { %>
+      <div class="card text-center" style="padding:40px;">
+        <p class="text-muted">No suggestions yet. Be the first!</p>
+      </div>
+    <% } else { %>
+      <% suggestions.forEach(s => { %>
+        <div class="sug-card">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="sug-status <%= s.status.toLowerCase() %>"><%= s.status %></span>
+            <div class="sug-title"><%= s.title %></div>
+          </div>
+          <div class="sug-desc"><%= s.description %></div>
+          <div class="sug-meta">
+            <span>by <%= s.submitter %></span>
+            <span><%= new Date(s.created_at).toLocaleDateString() %></span>
+            <% if (s.reviewer_name) { %><span>Reviewed by <%= s.reviewer_name %></span><% } %>
+          </div>
+          <% if (s.admin_response) { %>
+            <div class="sug-response"><strong>Response:</strong> <%= s.admin_response %></div>
+          <% } %>
+          <% if (isAdmin && s.status === 'Pending') { %>
+            <div class="sug-review">
+              <form method="POST" action="/suggestions/<%= s.id %>/review" style="display:flex;flex-direction:column;gap:8px;">
+                <input type="text" name="admin_response" class="form-input" placeholder="Response (optional)" style="font-size:0.78rem;padding:6px 10px;">
+                <div style="display:flex;gap:6px;">
+                  <button type="submit" name="action" value="approve" class="btn btn-sm btn-success">✓ Approve</button>
+                  <button type="submit" name="action" value="deny" class="btn btn-sm btn-danger">✗ Deny</button>
+                </div>
+              </form>
+            </div>
+          <% } %>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

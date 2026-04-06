@@ -1,0 +1,308 @@
+<%- include('../partials/header') %>
+
+<style>
+.profile-grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+.profile-sidebar .card { margin-bottom: 16px; }
+.profile-main .card { margin-bottom: 16px; }
+
+.profile-top {
+  text-align: center; padding: 28px 20px;
+}
+.p-avatar {
+  width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 12px;
+  background: var(--bg-input); border: 3px solid var(--border-strong);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; color: var(--accent); overflow: hidden;
+}
+.p-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.p-name { font-size: 1.2rem; font-weight: 800; color: var(--text-bright); }
+.p-role { font-size: 0.82rem; font-weight: 600; margin-top: 4px; }
+.p-perm { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+.p-pronouns { font-size: 0.78rem; color: var(--text-secondary); margin-top: 6px; }
+.p-online {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+  font-size: 0.72rem; padding: 3px 10px; border-radius: 10px;
+}
+.p-online.on { background: rgba(110,231,183,0.12); color: var(--neon-mint); }
+.p-online.off { background: rgba(90,85,116,0.2); color: var(--text-muted); }
+
+.detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.detail-row:last-child { border-bottom: none; }
+.detail-label { font-size: 0.78rem; color: var(--text-muted); }
+.detail-value { font-size: 0.78rem; color: var(--text-primary); font-weight: 600; text-align: right; }
+
+.strike-item {
+  padding: 12px; background: rgba(252,165,165,0.06); border: 1px solid rgba(252,165,165,0.12);
+  border-radius: var(--radius-sm); margin-bottom: 8px;
+}
+.strike-item.inactive { opacity: 0.5; background: transparent; border-color: var(--border); }
+.strike-reason { font-size: 0.82rem; color: var(--text-primary); }
+.strike-meta { font-size: 0.68rem; color: var(--text-muted); margin-top: 4px; }
+
+.ma-item {
+  padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+}
+.ma-item:last-child { border-bottom: none; }
+.ma-type {
+  padding: 2px 8px; border-radius: 8px; font-size: 0.62rem; font-weight: 700;
+  text-transform: uppercase; min-width: 50px; text-align: center;
+}
+.ma-type.warn { background: rgba(253,230,138,0.15); color: var(--neon-yellow); }
+.ma-type.mute { background: rgba(125,211,252,0.15); color: var(--neon-blue); }
+.ma-type.kick { background: rgba(249,168,212,0.15); color: var(--neon-pink); }
+.ma-type.ban { background: rgba(252,165,165,0.15); color: var(--neon-peach); }
+.ma-type.unban { background: rgba(110,231,183,0.15); color: var(--neon-mint); }
+.ma-type.other { background: rgba(167,139,250,0.15); color: var(--accent); }
+.ma-info { flex: 1; }
+.ma-reason { font-size: 0.78rem; color: var(--text-primary); }
+.ma-meta { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+
+.loa-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.loa-item:last-child { border-bottom: none; }
+.loa-dates { font-size: 0.82rem; color: var(--text-primary); font-weight: 600; }
+.loa-meta { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+
+@media (max-width: 900px) { .profile-grid { grid-template-columns: 1fr; } }
+</style>
+
+<% if (success) { %><div class="banner banner-success">✓ <%= success %></div><% } %>
+<% if (error) { %><div class="banner banner-error">⚠️ <%= error %></div><% } %>
+
+<div class="profile-grid">
+  <!-- Sidebar -->
+  <div class="profile-sidebar">
+    <div class="card profile-top">
+      <div class="p-avatar">
+        <% if (profile.custom_avatar || profile.avatar_url) { %>
+          <img src="<%= profile.custom_avatar || profile.avatar_url %>" alt="">
+        <% } else { %>
+          <%= profile.username.charAt(0).toUpperCase() %>
+        <% } %>
+      </div>
+      <div class="p-name"><%= profile.username %></div>
+      <div class="p-role" style="color:<%= roleInfo.color %>"><%= profile.role %></div>
+      <div class="p-perm"><%= roleInfo.permLevel %></div>
+      <% if (profile.pronouns) { %><div class="p-pronouns"><%= profile.pronouns %></div><% } %>
+      <div class="p-online <%= profile.is_online ? 'on' : 'off' %>">
+        <span style="width:6px;height:6px;border-radius:50%;background:currentColor;"></span>
+        <%= profile.is_online ? 'Online' : 'Offline' %>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="font-size:0.82rem;margin-bottom:10px;">Details</div>
+      <div class="detail-row">
+        <span class="detail-label">Discord</span>
+        <span class="detail-value"><%= profile.discord_username %></span>
+      </div>
+      <% if (profile.discord_id) { %>
+      <div class="detail-row">
+        <span class="detail-label">Discord ID</span>
+        <span class="detail-value mono" style="font-size:0.7rem;"><%= profile.discord_id %></span>
+      </div>
+      <% } %>
+      <div class="detail-row">
+        <span class="detail-label">Hire Date</span>
+        <span class="detail-value"><%= profile.hire_date ? new Date(profile.hire_date).toLocaleDateString() : 'N/A' %></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Department</span>
+        <span class="detail-value"><%= profile.primary_department || 'N/A' %></span>
+      </div>
+      <% if (profile.secondary_department) { %>
+      <div class="detail-row">
+        <span class="detail-label">Secondary</span>
+        <span class="detail-value"><%= profile.secondary_department %></span>
+      </div>
+      <% } %>
+      <% if (profile.timezone) { %>
+      <div class="detail-row">
+        <span class="detail-label">Timezone</span>
+        <span class="detail-value"><%= profile.timezone %></span>
+      </div>
+      <% } %>
+      <div class="detail-row">
+        <span class="detail-label">Warnings</span>
+        <span class="detail-value"><%= profile.warning_count %></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Active Strikes</span>
+        <span class="detail-value" style="color: <%= profile.strike_count >= 3 ? 'var(--neon-peach)' : 'inherit' %>"><%= profile.strike_count %></span>
+      </div>
+    </div>
+
+    <% if (profile.bio) { %>
+    <div class="card">
+      <div class="card-title" style="font-size:0.82rem;margin-bottom:8px;">Bio</div>
+      <p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.6;"><%= profile.bio %></p>
+    </div>
+    <% } %>
+
+    <!-- Task Completion -->
+    <div class="card">
+      <div class="card-title" style="font-size:0.82rem;margin-bottom:8px;">Task Completion (7d)</div>
+      <% if (taskHistory.length === 0) { %>
+        <p class="text-muted text-sm">No task data.</p>
+      <% } else { %>
+        <% taskHistory.forEach(t => { %>
+          <div class="detail-row">
+            <span class="detail-label"><%= new Date(t.completed_date).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) %></span>
+            <span class="detail-value"><%= t.count %> task<%= parseInt(t.count) !== 1 ? 's' : '' %></span>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="profile-main">
+    <!-- Admin Actions -->
+    <% if (canIssueStrike || canChangeRole) { %>
+    <div class="card" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+      <% if (canChangeRole) { %>
+        <form method="POST" action="/staff/<%= profile.id %>/role" style="display:flex;gap:8px;align-items:center;">
+          <select name="new_role" class="form-select" style="width:auto;padding:6px 32px 6px 10px;font-size:0.78rem;">
+            <% ROLES.filter(r => r.name !== 'Member').forEach(r => { %>
+              <option value="<%= r.name %>" <%= r.name === profile.role ? 'selected' : '' %>><%= r.name %></option>
+            <% }); %>
+          </select>
+          <button type="submit" class="btn btn-sm btn-secondary">Change Role</button>
+        </form>
+      <% } %>
+      <% if (canIssueStrike) { %>
+        <button class="btn btn-sm btn-danger" onclick="document.getElementById('strikeModal').classList.add('open')">Issue Strike</button>
+      <% } %>
+    </div>
+    <% } %>
+
+    <!-- Strikes -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⚡ Strikes (<%= strikes.length %> active)</div>
+      </div>
+      <% if (allStrikes.length === 0) { %>
+        <p class="text-muted text-sm">No strikes on record.</p>
+      <% } else { %>
+        <% allStrikes.forEach(s => { %>
+          <div class="strike-item <%= s.is_active ? '' : 'inactive' %>">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <div class="strike-reason"><%= s.reason %></div>
+                <div class="strike-meta">
+                  Issued by <%= s.issued_by_name || 'Unknown' %> · <%= new Date(s.created_at).toLocaleDateString() %>
+                  <% if (s.expires_at) { %> · Expires: <%= new Date(s.expires_at).toLocaleDateString() %><% } %>
+                  <% if (!s.is_active) { %> · <span style="color:var(--text-muted);">Removed</span><% } %>
+                </div>
+              </div>
+              <% if (s.is_active && canRemoveStrike) { %>
+                <form method="POST" action="/staff/<%= profile.id %>/strike/<%= s.id %>/remove" style="margin:0;">
+                  <button type="submit" class="btn btn-sm btn-secondary" onclick="return confirm('Remove this strike?')">Remove</button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+
+    <!-- Mod Actions -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⚖️ Mod Actions (<%= modActions.length %>)</div>
+        <div class="card-subtitle">Actions targeting this user</div>
+      </div>
+      <% if (modActions.length === 0) { %>
+        <p class="text-muted text-sm">No mod actions found for this user.</p>
+      <% } else { %>
+        <% modActions.slice(0, 20).forEach(ma => { 
+          const typeClass = ['warn','warning'].includes(ma.action_type.toLowerCase()) ? 'warn' :
+            ma.action_type.toLowerCase() === 'mute' ? 'mute' :
+            ma.action_type.toLowerCase() === 'kick' ? 'kick' :
+            ['ban','softban'].includes(ma.action_type.toLowerCase()) ? 'ban' :
+            ma.action_type.toLowerCase() === 'unban' ? 'unban' : 'other';
+        %>
+          <div class="ma-item">
+            <span class="ma-type <%= typeClass %>"><%= ma.action_type %></span>
+            <div class="ma-info">
+              <div class="ma-reason"><%= ma.reason || 'No reason provided' %></div>
+              <div class="ma-meta">by <%= ma.moderator || 'Unknown' %> · <%= new Date(ma.created_at).toLocaleString() %></div>
+            </div>
+          </div>
+        <% }); %>
+        <% if (modActions.length > 20) { %>
+          <p class="text-muted text-sm mt-1">Showing 20 of <%= modActions.length %> actions. <a href="/moderation/user/<%= profile.discord_id %>">View all →</a></p>
+        <% } %>
+      <% } %>
+    </div>
+
+    <!-- LOA History -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🏖️ LOA History</div>
+      </div>
+      <% if (loaHistory.length === 0) { %>
+        <p class="text-muted text-sm">No LOA requests.</p>
+      <% } else { %>
+        <% loaHistory.forEach(l => { %>
+          <a href="/loa/<%= l.id %>" class="loa-item" style="display:block;text-decoration:none;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="badge <%= l.status === 'Approved' ? 'badge-mint' : l.status === 'Denied' ? 'badge-peach' : 'badge-yellow' %>"><%= l.status %></span>
+              <span class="loa-dates"><%= new Date(l.start_date).toLocaleDateString() %> — <%= new Date(l.end_date).toLocaleDateString() %></span>
+            </div>
+            <div class="loa-meta"><%= l.reason %></div>
+          </a>
+        <% }); %>
+      <% } %>
+    </div>
+
+    <!-- Login History -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🕐 Login History</div>
+        <div class="card-subtitle">Last 20 logins</div>
+      </div>
+      <% if (logins.length === 0) { %>
+        <p class="text-muted text-sm">No logins recorded.</p>
+      <% } else { %>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px;">
+          <% logins.forEach(l => { %>
+            <div style="font-size:0.72rem;color:var(--text-secondary);font-family:'JetBrains Mono',monospace;padding:4px 0;">
+              <%= new Date(l.login_at).toLocaleString() %>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<!-- Strike Modal -->
+<% if (canIssueStrike) { %>
+<div class="modal-overlay" id="strikeModal" style="position:fixed;inset:0;background:rgba(8,8,16,0.75);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--bg-card);border:1px solid var(--border-strong);border-radius:var(--radius-lg);padding:28px;width:460px;max-width:100%;box-shadow:var(--shadow-lg);">
+    <div style="font-size:1.1rem;font-weight:700;color:var(--text-bright);margin-bottom:16px;">Issue Strike to <%= profile.username %></div>
+    <form method="POST" action="/staff/<%= profile.id %>/strike">
+      <div class="form-group">
+        <label class="form-label">Reason</label>
+        <textarea name="reason" class="form-textarea" required placeholder="Describe the violation..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Expiry Date (optional)</label>
+        <input type="date" name="expires_at" class="form-input">
+        <div class="form-hint">Leave empty for a permanent strike.</div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('strikeModal').classList.remove('open')">Cancel</button>
+        <button type="submit" class="btn btn-danger">Issue Strike</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+document.getElementById('strikeModal').addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+document.querySelectorAll('#strikeModal.open').forEach(el => el.style.display = 'flex');
+</script>
+<style>#strikeModal.open { display: flex !important; }</style>
+<% } %>
+
+<%- include('../partials/footer') %>

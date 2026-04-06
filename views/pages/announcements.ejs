@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+
+<style>
+.ann-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 14px; transition: border-color 0.15s; }
+.ann-card:hover { border-color: var(--border-strong); }
+.ann-card.pinned { border-left: 3px solid var(--neon-yellow); }
+.ann-title { font-size: 1.05rem; font-weight: 700; color: var(--text-bright); }
+.ann-title a { color: var(--text-bright); text-decoration: none; }
+.ann-title a:hover { color: var(--accent); }
+.ann-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; display: flex; gap: 12px; align-items: center; }
+.ann-preview { font-size: 0.82rem; color: var(--text-secondary); margin-top: 10px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ann-tags { display: flex; gap: 4px; margin-top: 8px; }
+.ann-tag { font-size: 0.6rem; padding: 1px 7px; border-radius: 8px; background: rgba(167,139,250,0.1); color: var(--accent); font-weight: 600; }
+</style>
+
+<div class="section-header">
+  <h1 class="section-title">📢 Announcements</h1>
+  <% if (canPost) { %><a href="/announcements/new" class="btn btn-primary">+ New Announcement</a><% } %>
+</div>
+
+<% if (announcements.length === 0) { %>
+  <div class="card text-center" style="padding:40px;">
+    <p class="text-muted">No announcements yet.</p>
+  </div>
+<% } else { %>
+  <% announcements.forEach(a => { %>
+    <div class="ann-card <%= a.is_pinned ? 'pinned' : '' %>">
+      <div class="ann-title">
+        <% if (a.is_pinned) { %>📌 <% } %>
+        <a href="/announcements/<%= a.id %>"><%= a.title %></a>
+      </div>
+      <div class="ann-meta">
+        <span>by <strong><%= a.author || 'Unknown' %></strong></span>
+        <span><%= new Date(a.created_at).toLocaleDateString() %></span>
+        <span>💬 <%= a.comment_count %> comment<%= parseInt(a.comment_count) !== 1 ? 's' : '' %></span>
+        <% if (a.category) { %><span class="ann-tag"><%= a.category %></span><% } %>
+      </div>
+      <div class="ann-preview"><%= a.content %></div>
+    </div>
+  <% }); %>
+<% } %>
+
+<%- include('../partials/footer') %>

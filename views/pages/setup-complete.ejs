@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup Complete — Living Room HQ</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card" style="width:520px;">
+    <div class="auth-logo">
+      <div class="moon">🌙</div>
+      <h1>Setup <span>Complete!</span></h1>
+    </div>
+
+    <div class="banner banner-success">✓ Living Room HQ has been configured successfully.</div>
+
+    <div class="card mt-2">
+      <div class="card-title">🔑 Your API Key</div>
+      <p class="text-sm text-muted mt-1">Copy this key now — it will NOT be shown again. You'll need it for the Discord bot's .env file.</p>
+      <div style="margin-top:12px;padding:12px;background:var(--bg-input);border:1px solid var(--border-strong);border-radius:var(--radius-sm);word-break:break-all;">
+        <code class="mono" style="font-size:0.78rem;color:var(--neon-yellow);"><%= apiKey %></code>
+      </div>
+      <button onclick="navigator.clipboard.writeText('<%= apiKey %>');this.textContent='Copied!';setTimeout(()=>this.textContent='Copy to Clipboard',2000);" class="btn btn-secondary btn-sm mt-2">Copy to Clipboard</button>
+    </div>
+
+    <div class="mt-3">
+      <a href="/dashboard" class="btn btn-primary btn-lg" style="width:100%;">Go to Dashboard →</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

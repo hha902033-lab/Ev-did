@@ -1,0 +1,117 @@
+<%- include('../partials/header') %>
+
+<style>
+.ump-grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+.ump-sidebar .card { margin-bottom: 16px; }
+.stat-mini { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.stat-mini:last-child { border-bottom: none; }
+.stat-mini-label { font-size: 0.78rem; color: var(--text-muted); }
+.stat-mini-val { font-size: 0.78rem; font-weight: 700; color: var(--text-bright); font-family: 'JetBrains Mono', monospace; }
+.hist-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.78rem; display: flex; align-items: center; gap: 8px; }
+.hist-item:last-child { border-bottom: none; }
+.hist-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.hist-dot.join { background: var(--neon-mint); }
+.hist-dot.leave { background: var(--neon-yellow); }
+.hist-dot.ban { background: var(--neon-peach); }
+.hist-dot.unban { background: var(--neon-blue); }
+@media (max-width: 900px) { .ump-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="ump-grid">
+  <div class="ump-sidebar">
+    <!-- User Info -->
+    <div class="card" style="text-align:center;padding:24px;">
+      <div style="width:64px;height:64px;border-radius:50%;background:var(--bg-input);border:3px solid var(--border-strong);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:var(--accent);overflow:hidden;">
+        <% if (member && member.avatar_url) { %><img src="<%= member.avatar_url %>" style="width:100%;height:100%;object-fit:cover;">
+        <% } else { %>👤<% } %>
+      </div>
+      <div style="font-size:1.1rem;font-weight:800;color:var(--text-bright);"><%= member ? member.username : discordId %></div>
+      <div class="mono text-sm text-muted" style="margin-top:2px;"><%= discordId %></div>
+      <% if (member) { %>
+        <div style="margin-top:8px;">
+          <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:10px;font-size:0.72rem;font-weight:600;<%=member.is_in_server?'background:rgba(110,231,183,0.12);color:var(--neon-mint)':'background:rgba(252,165,165,0.12);color:var(--neon-peach)'%>;">
+            <%= member.is_in_server ? 'In Server' : 'Left Server' %>
+          </span>
+        </div>
+      <% } %>
+      <% if (siteUser) { %>
+        <div style="margin-top:8px;"><a href="/staff/<%= siteUser.id %>" class="btn btn-sm btn-secondary">View Staff Profile</a></div>
+      <% } %>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-title" style="font-size:0.82rem;margin-bottom:10px;">Action Stats</div>
+      <div class="stat-mini"><span class="stat-mini-label">Total Actions</span><span class="stat-mini-val"><%= stats.total %></span></div>
+      <div class="stat-mini"><span class="stat-mini-label">Warnings</span><span class="stat-mini-val" style="color:var(--neon-yellow)"><%= stats.warn %></span></div>
+      <div class="stat-mini"><span class="stat-mini-label">Mutes</span><span class="stat-mini-val" style="color:var(--neon-blue)"><%= stats.mute %></span></div>
+      <div class="stat-mini"><span class="stat-mini-label">Kicks</span><span class="stat-mini-val" style="color:var(--neon-pink)"><%= stats.kick %></span></div>
+      <div class="stat-mini"><span class="stat-mini-label">Bans</span><span class="stat-mini-val" style="color:var(--neon-peach)"><%= stats.ban %></span></div>
+      <div class="stat-mini"><span class="stat-mini-label">Unbans</span><span class="stat-mini-val" style="color:var(--neon-mint)"><%= stats.unban %></span></div>
+    </div>
+
+    <!-- Join/Leave History -->
+    <div class="card">
+      <div class="card-title" style="font-size:0.82rem;margin-bottom:10px;">Join/Leave History</div>
+      <% if (history.length === 0) { %>
+        <p class="text-muted text-sm">No history recorded.</p>
+      <% } else { %>
+        <% history.forEach(h => { %>
+          <div class="hist-item">
+            <span class="hist-dot <%= h.event_type %>"></span>
+            <span style="color:var(--text-primary);flex:1;"><%= h.event_type %></span>
+            <% if (h.reason) { %><span class="text-muted" style="font-size:0.68rem;"><%= h.reason %></span><% } %>
+            <span class="mono" style="font-size:0.65rem;color:var(--text-muted);"><%= new Date(h.created_at).toLocaleDateString() %></span>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+
+    <!-- Message Activity -->
+    <% if (messageStats.length > 0) { %>
+    <div class="card">
+      <div class="card-title" style="font-size:0.82rem;margin-bottom:10px;">Messages (30d)</div>
+      <% messageStats.slice(0, 14).forEach(ms => { %>
+        <div class="stat-mini">
+          <span class="stat-mini-label"><%= new Date(ms.message_date).toLocaleDateString('en-US',{month:'short',day:'numeric'}) %></span>
+          <span class="stat-mini-val"><%= ms.count %></span>
+        </div>
+      <% }); %>
+    </div>
+    <% } %>
+  </div>
+
+  <!-- Actions List -->
+  <div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px;">All Mod Actions (<%= actions.length %>)</div>
+      <% if (actions.length === 0) { %>
+        <p class="text-muted text-sm">No mod actions recorded for this user.</p>
+      <% } else { %>
+        <% actions.forEach(a => {
+          const t = a.action_type.toLowerCase();
+          const cls = t.includes('warn') ? 'warn' : t==='mute'||t==='timeout' ? 'mute' : t==='kick' ? 'kick' : t==='ban'||t==='softban' ? 'ban' : t==='unban' ? 'unban' : 'note';
+        %>
+          <a href="/moderation/action/<%= a.id %>" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);text-decoration:none;">
+            <span style="padding:3px 10px;border-radius:8px;font-size:0.65rem;font-weight:700;text-transform:uppercase;min-width:56px;text-align:center;" class="action-type <%= cls %>"><%= a.action_type %></span>
+            <div style="flex:1;">
+              <div style="font-size:0.82rem;color:var(--text-primary);"><%= a.reason || 'No reason' %></div>
+              <div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">by <%= a.moderator || 'Unknown' %> · <%= new Date(a.created_at).toLocaleString() %></div>
+            </div>
+          </a>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<style>
+.action-type.warn { background: rgba(253,230,138,0.15); color: var(--neon-yellow); }
+.action-type.mute { background: rgba(125,211,252,0.15); color: var(--neon-blue); }
+.action-type.kick { background: rgba(249,168,212,0.15); color: var(--neon-pink); }
+.action-type.ban { background: rgba(252,165,165,0.15); color: var(--neon-peach); }
+.action-type.unban { background: rgba(110,231,183,0.15); color: var(--neon-mint); }
+.action-type.note { background: rgba(167,139,250,0.15); color: var(--accent); }
+</style>
+
+<%- include('../partials/footer') %>

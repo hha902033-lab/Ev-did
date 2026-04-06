@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup Wizard — Living Room HQ</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
+</head>
+<body>
+<div class="auth-page" style="align-items:flex-start;padding-top:40px;">
+  <div style="width:600px;max-width:100%;">
+    <div class="auth-logo">
+      <div class="moon">🌙</div>
+      <h1>Living Room <span>HQ</span> Setup</h1>
+      <p class="text-muted text-sm mt-1">Welcome! Let's get everything configured.</p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="banner banner-error">⚠️ <%= error %></div>
+    <% } %>
+
+    <form method="POST" action="/setup">
+      <div class="wizard-step">
+        <span class="wizard-step-number">1</span>
+        <h3>Discord Bot Token</h3>
+        <div class="form-group mt-1">
+          <input type="password" name="bot_token" class="form-input" placeholder="Paste your bot token" value="<%= config.bot_token || '' %>">
+          <div class="form-hint">From the Discord Developer Portal. Keep this secret!</div>
+        </div>
+      </div>
+
+      <div class="wizard-step">
+        <span class="wizard-step-number">2</span>
+        <h3>Discord Server ID</h3>
+        <div class="form-group mt-1">
+          <input type="text" name="server_id" class="form-input" placeholder="e.g. 123456789012345678" value="<%= config.server_id || '' %>">
+          <div class="form-hint">Right-click your server → Copy Server ID (enable Developer Mode)</div>
+        </div>
+      </div>
+
+      <div class="wizard-step">
+        <span class="wizard-step-number">3</span>
+        <h3>API Key</h3>
+        <div class="form-group mt-1">
+          <div class="banner banner-info">🔑 An API key will be auto-generated and shown once after setup. Save it immediately — you'll need it for the bot config.</div>
+        </div>
+      </div>
+
+      <div class="wizard-step">
+        <span class="wizard-step-number">4</span>
+        <h3>LOA Discord Role Name</h3>
+        <div class="form-group mt-1">
+          <input type="text" name="loa_role_name" class="form-input" placeholder="On Leave" value="<%= config.loa_role_name || 'On Leave' %>">
+          <div class="form-hint">The bot will add/remove this role when LOAs are approved/expired.</div>
+        </div>
+      </div>
+
+      <div class="wizard-step">
+        <span class="wizard-step-number">5</span>
+        <h3>Message Retention Period</h3>
+        <div class="form-group mt-1">
+          <select name="retention_days" class="form-select">
+            <option value="30" <%= config.retention_days === '30' ? 'selected' : '' %>>30 days</option>
+            <option value="60" <%= !config.retention_days || config.retention_days === '60' ? 'selected' : '' %>>60 days</option>
+            <option value="90" <%= config.retention_days === '90' ? 'selected' : '' %>>90 days</option>
+          </select>
+          <div class="form-hint">Discord messages are purged after this period. Summary stats are kept forever.</div>
+        </div>
+      </div>
+
+      <div class="wizard-step">
+        <span class="wizard-step-number">6</span>
+        <h3>Analytics Dashboard Access</h3>
+        <div class="form-group mt-1">
+          <select name="analytics_min_role" class="form-select">
+            <option value="Senior Administrator">Senior Administrator+</option>
+            <option value="Head Administrator">Head Administrator+</option>
+            <option value="Community Manager">Community Manager+</option>
+          </select>
+          <div class="form-hint">Minimum role required to view the analytics dashboard.</div>
+        </div>
+      </div>
+
+      <div class="wizard-step">
+        <span class="wizard-step-number">7</span>
+        <h3>Change Admin Password</h3>
+        <div class="form-group mt-1">
+          <input type="password" name="new_password" class="form-input" placeholder="New password (8+ chars, optional)">
+          <div class="form-hint">Leave empty to keep the current password.</div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Complete Setup</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

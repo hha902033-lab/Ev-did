@@ -1,0 +1,90 @@
+<%- include('../partials/header') %>
+
+<style>
+.mod-search { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.mod-search input { flex: 1; min-width: 240px; padding: 9px 14px; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-family: 'Nunito', sans-serif; font-size: 0.85rem; outline: none; }
+.mod-search input:focus { border-color: var(--accent); }
+.export-btns { display: flex; gap: 6px; }
+
+.action-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); text-decoration: none; transition: background 0.1s; cursor: pointer; }
+.action-row:hover { background: rgba(167,139,250,0.03); }
+.action-type { padding: 3px 10px; border-radius: 8px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; min-width: 56px; text-align: center; }
+.action-type.warn { background: rgba(253,230,138,0.15); color: var(--neon-yellow); }
+.action-type.mute, .action-type.timeout { background: rgba(125,211,252,0.15); color: var(--neon-blue); }
+.action-type.kick { background: rgba(249,168,212,0.15); color: var(--neon-pink); }
+.action-type.ban, .action-type.softban { background: rgba(252,165,165,0.15); color: var(--neon-peach); }
+.action-type.unban { background: rgba(110,231,183,0.15); color: var(--neon-mint); }
+.action-type.note { background: rgba(167,139,250,0.15); color: var(--accent); }
+.action-type.other { background: rgba(90,85,116,0.2); color: var(--text-muted); }
+.action-info { flex: 1; min-width: 0; }
+.action-target { font-size: 0.85rem; font-weight: 600; color: var(--text-bright); }
+.action-reason { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; }
+.action-meta { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+.action-source { font-size: 0.62rem; padding: 1px 6px; border-radius: 6px; background: rgba(110,231,183,0.1); color: var(--neon-mint); }
+
+.pager { display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 20px; }
+.pager a, .pager span { padding: 6px 12px; border-radius: var(--radius-sm); font-size: 0.78rem; }
+.pager a { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); text-decoration: none; }
+.pager a:hover { border-color: var(--accent); }
+.pager .current { background: var(--accent); color: var(--bg-void); font-weight: 700; }
+
+.no-manual-note { background: rgba(125,211,252,0.06); border: 1px solid rgba(125,211,252,0.12); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 0.75rem; color: var(--neon-blue); margin-bottom: 16px; }
+</style>
+
+<div class="section-header">
+  <h1 class="section-title">⚖️ Moderation Log</h1>
+</div>
+
+<div class="no-manual-note">
+  🤖 All mod actions are auto-logged by the Discord bot when Bleed processes a command. No manual logging needed.
+</div>
+
+<div class="mod-search">
+  <form method="GET" action="/moderation" style="display:flex;gap:10px;flex:1;">
+    <input type="text" name="q" value="<%= query %>" placeholder="Search by Discord ID or username..." autocomplete="off">
+    <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+    <% if (query) { %><a href="/moderation" class="btn btn-sm btn-secondary">Clear</a><% } %>
+  </form>
+  <div class="export-btns">
+    <a href="/moderation/export/csv" class="btn btn-sm btn-secondary">CSV</a>
+    <a href="/moderation/export/json" class="btn btn-sm btn-secondary">JSON</a>
+  </div>
+</div>
+
+<p class="text-muted text-sm mb-2"><%= total %> action<%= total !== 1 ? 's' : '' %> found</p>
+
+<div class="card" style="padding:0;">
+  <% if (actions.length === 0) { %>
+    <div style="padding:40px;text-align:center;" class="text-muted">No mod actions found.</div>
+  <% } else { %>
+    <% actions.forEach(a => {
+      const t = a.action_type.toLowerCase();
+      const cls = t.includes('warn') ? 'warn' : t === 'mute' || t === 'timeout' ? 'mute' : t === 'kick' ? 'kick' : t === 'ban' || t === 'softban' ? 'ban' : t === 'unban' ? 'unban' : t === 'note' ? 'note' : 'other';
+    %>
+      <a href="/moderation/action/<%= a.id %>" class="action-row">
+        <span class="action-type <%= cls %>"><%= a.action_type %></span>
+        <div class="action-info">
+          <div class="action-target"><%= a.target_username || a.target_discord_id || 'Unknown' %></div>
+          <div class="action-reason"><%= a.reason || 'No reason provided' %></div>
+          <div class="action-meta">
+            by <%= a.moderator || 'Unknown' %> · <%= new Date(a.created_at).toLocaleString() %>
+            <span class="action-source"><%= a.source %></span>
+          </div>
+        </div>
+      </a>
+    <% }); %>
+  <% } %>
+</div>
+
+<% if (totalPages > 1) { %>
+  <div class="pager">
+    <% if (page > 1) { %><a href="/moderation?q=<%= query %>&page=<%= page - 1 %>">← Prev</a><% } %>
+    <% for (let i = 1; i <= totalPages; i++) { %>
+      <% if (i === page) { %><span class="current"><%= i %></span>
+      <% } else if (Math.abs(i - page) < 3 || i === 1 || i === totalPages) { %><a href="/moderation?q=<%= query %>&page=<%= i %>"><%= i %></a><% } %>
+    <% } %>
+    <% if (page < totalPages) { %><a href="/moderation?q=<%= query %>&page=<%= page + 1 %>">Next →</a><% } %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

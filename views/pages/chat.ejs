@@ -1,0 +1,340 @@
+<%- include('../partials/header') %>
+
+<style>
+.chat-layout { display: flex; height: calc(100vh - 120px); margin: -28px -32px; border-top: 1px solid var(--border); }
+.chat-rooms { width: 220px; background: var(--bg-sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+.chat-rooms-header { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 0.82rem; font-weight: 700; color: var(--text-bright); display: flex; justify-content: space-between; align-items: center; }
+.room-list { flex: 1; overflow-y: auto; padding: 8px; }
+.room-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.82rem; color: var(--text-secondary); transition: all 0.1s; }
+.room-item:hover { background: var(--bg-card); color: var(--text-bright); }
+.room-item.active { background: rgba(167,139,250,0.12); color: var(--neon-lavender); }
+.room-item .room-icon { font-size: 1rem; }
+
+.chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.chat-header { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: var(--bg-deep); }
+.chat-header-name { font-size: 0.95rem; font-weight: 700; color: var(--text-bright); }
+.chat-header-min { font-size: 0.68rem; color: var(--text-muted); }
+
+.chat-messages { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 2px; }
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+.msg { padding: 6px 0; display: flex; gap: 10px; }
+.msg-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-input); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; color: var(--accent); overflow: hidden; flex-shrink: 0; margin-top: 2px; }
+.msg-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.msg-body { flex: 1; min-width: 0; }
+.msg-header { display: flex; align-items: baseline; gap: 8px; }
+.msg-name { font-size: 0.82rem; font-weight: 700; color: var(--text-bright); }
+.msg-role { font-size: 0.58rem; padding: 1px 5px; border-radius: 6px; background: rgba(167,139,250,0.1); color: var(--accent); font-weight: 600; }
+.msg-time { font-size: 0.62rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+.msg-content { font-size: 0.85rem; color: var(--text-primary); line-height: 1.5; word-break: break-word; white-space: pre-wrap; margin-top: 2px; }
+.msg-content img { max-width: 300px; max-height: 200px; border-radius: var(--radius-sm); margin-top: 4px; display: block; }
+.msg-pinned { background: rgba(253,230,138,0.04); border-left: 2px solid var(--neon-yellow); padding-left: 8px; }
+.msg-reply { font-size: 0.7rem; color: var(--text-muted); padding: 4px 8px; background: var(--bg-input); border-radius: 4px; margin-bottom: 4px; border-left: 2px solid var(--accent); }
+.msg-actions { display: none; gap: 4px; margin-top: 4px; }
+.msg:hover .msg-actions { display: flex; }
+.msg-action-btn { background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-size: 0.65rem; cursor: pointer; color: var(--text-muted); transition: all 0.1s; }
+.msg-action-btn:hover { border-color: var(--accent); color: var(--text-bright); }
+.msg-reactions { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.msg-reaction { display: flex; align-items: center; gap: 3px; padding: 1px 6px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; font-size: 0.72rem; cursor: pointer; }
+.msg-reaction:hover { border-color: var(--accent); }
+.msg-reaction.mine { border-color: var(--accent); background: rgba(167,139,250,0.08); }
+
+.chat-typing { padding: 4px 20px; font-size: 0.7rem; color: var(--text-muted); min-height: 20px; }
+
+.chat-input-area { padding: 12px 20px; border-top: 1px solid var(--border); background: var(--bg-deep); }
+.reply-preview { font-size: 0.72rem; color: var(--text-muted); padding: 6px 10px; background: var(--bg-input); border-radius: var(--radius-sm); margin-bottom: 8px; display: none; align-items: center; gap: 8px; }
+.reply-preview .close-reply { cursor: pointer; color: var(--text-muted); }
+.reply-preview .close-reply:hover { color: var(--neon-peach); }
+.chat-input-row { display: flex; gap: 8px; }
+.chat-input { flex: 1; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-primary); font-family: 'Nunito', sans-serif; font-size: 0.88rem; outline: none; resize: none; max-height: 120px; }
+.chat-input:focus { border-color: var(--accent); }
+.chat-send { padding: 10px 20px; background: var(--accent); border: none; border-radius: var(--radius-sm); color: var(--bg-void); font-weight: 700; font-family: 'Nunito', sans-serif; cursor: pointer; font-size: 0.85rem; }
+.chat-send:hover { background: var(--neon-lavender); }
+
+.load-more { text-align: center; padding: 10px; }
+.load-more button { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 16px; color: var(--text-secondary); font-size: 0.75rem; cursor: pointer; font-family: 'Nunito', sans-serif; }
+
+.emoji-picker { display: none; position: absolute; bottom: 100%; right: 0; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 8px; box-shadow: var(--shadow-lg); z-index: 10; }
+.emoji-picker.open { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.emoji-btn { font-size: 1.2rem; padding: 4px; cursor: pointer; border: none; background: none; border-radius: 4px; }
+.emoji-btn:hover { background: var(--bg-card-hover); }
+
+.no-room { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 0.88rem; }
+
+@media (max-width: 768px) {
+  .chat-rooms { width: 60px; }
+  .chat-rooms-header span:not(.room-icon) { display: none; }
+  .room-item span:not(.room-icon) { display: none; }
+  .chat-input-area { padding: 8px 12px; }
+}
+</style>
+
+<div class="chat-layout">
+  <!-- Rooms sidebar -->
+  <div class="chat-rooms">
+    <div class="chat-rooms-header"><span>Rooms</span></div>
+    <div class="room-list">
+      <% rooms.forEach(r => { %>
+        <div class="room-item" data-room-id="<%= r.id %>" data-room-name="<%= r.name %>" data-min-role="<%= r.min_role %>" onclick="joinRoom(<%= r.id %>)">
+          <span class="room-icon">💬</span>
+          <span><%= r.name %></span>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+
+  <!-- Main chat area -->
+  <div class="chat-main">
+    <div class="chat-header" id="chatHeader" style="display:none;">
+      <span class="chat-header-name" id="roomName"></span>
+      <span class="chat-header-min" id="roomMin"></span>
+    </div>
+    <div class="no-room" id="noRoom">Select a room to start chatting</div>
+    <div class="chat-messages" id="chatMessages" style="display:none;"></div>
+    <div class="chat-typing" id="typingIndicator"></div>
+    <div class="chat-input-area" id="chatInputArea" style="display:none;">
+      <div class="reply-preview" id="replyPreview">
+        <span>Replying to <strong id="replyToUser"></strong></span>
+        <span class="close-reply" onclick="cancelReply()">✕</span>
+      </div>
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chatInput" placeholder="Type a message..." rows="1"></textarea>
+        <button class="chat-send" onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const userId = <%= user.id %>;
+const username = '<%= user.username %>';
+const userRole = '<%= user.role %>';
+const isAdmin = <%= isAdmin %>;
+let currentRoom = null;
+let replyTo = null;
+let hasMore = false;
+let oldestMsgId = null;
+let typingTimeout = null;
+const EMOJIS = ['👍','👎','❤️','😂','😮','😢','🔥','💯','👀','🎉','✅','❌'];
+
+function joinRoom(roomId) {
+  if (currentRoom === roomId) return;
+  if (currentRoom) socket.emit('leave-room', currentRoom);
+  currentRoom = roomId;
+  socket.emit('join-room', roomId);
+
+  // UI
+  document.querySelectorAll('.room-item').forEach(el => el.classList.remove('active'));
+  document.querySelector(`[data-room-id="${roomId}"]`).classList.add('active');
+  const roomEl = document.querySelector(`[data-room-id="${roomId}"]`);
+  document.getElementById('roomName').textContent = roomEl.dataset.roomName;
+  document.getElementById('roomMin').textContent = 'Min: ' + roomEl.dataset.minRole;
+  document.getElementById('chatHeader').style.display = '';
+  document.getElementById('noRoom').style.display = 'none';
+  document.getElementById('chatMessages').style.display = '';
+  document.getElementById('chatInputArea').style.display = '';
+  document.getElementById('chatMessages').innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
+
+  cancelReply();
+  loadMessages(roomId);
+}
+
+async function loadMessages(roomId, before) {
+  const url = `/api/chat/rooms/${roomId}/messages${before ? '?before=' + before : ''}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  const container = document.getElementById('chatMessages');
+
+  if (!before) container.innerHTML = '';
+
+  if (data.hasMore && data.messages.length > 0) {
+    hasMore = true;
+    oldestMsgId = data.messages[0].id;
+    if (!before) {
+      container.insertAdjacentHTML('afterbegin', '<div class="load-more" id="loadMore"><button onclick="loadOlder()">Load older messages</button></div>');
+    }
+  } else {
+    hasMore = false;
+    const lm = document.getElementById('loadMore');
+    if (lm) lm.remove();
+  }
+
+  data.messages.forEach(m => {
+    const msgReactions = data.reactions.filter(r => r.message_id === m.id);
+    container.insertAdjacentHTML('beforeend', renderMsg(m, msgReactions));
+  });
+
+  if (!before) container.scrollTop = container.scrollHeight;
+}
+
+function loadOlder() {
+  if (!hasMore || !oldestMsgId) return;
+  loadMessages(currentRoom, oldestMsgId);
+}
+
+function renderMsg(m, reactions) {
+  const avatar = m.custom_avatar || m.avatar_url;
+  const avatarHtml = avatar ? `<img src="${esc(avatar)}">` : esc(m.username.charAt(0).toUpperCase());
+  const time = new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  const pinClass = m.is_pinned ? ' msg-pinned' : '';
+
+  let replyHtml = '';
+  if (m.reply_to && m.reply_to_user) {
+    replyHtml = `<div class="msg-reply">↩ ${esc(m.reply_to_user)}: ${esc((m.reply_to_content||'').substring(0,80))}</div>`;
+  }
+
+  // Render content with image URLs auto-embedded
+  let content = esc(m.content);
+  content = content.replace(/(https?:\/\/\S+\.(?:jpg|jpeg|png|gif|webp)(?:\?\S*)?)/gi, '<img src="$1" loading="lazy">');
+
+  // Reactions grouped
+  const reactionMap = {};
+  (reactions || []).forEach(r => {
+    if (!reactionMap[r.emoji]) reactionMap[r.emoji] = { count: 0, users: [], mine: false };
+    reactionMap[r.emoji].count++;
+    reactionMap[r.emoji].users.push(r.username);
+    if (r.user_id === userId) reactionMap[r.emoji].mine = true;
+  });
+  let reactHtml = '';
+  Object.entries(reactionMap).forEach(([emoji, data]) => {
+    reactHtml += `<span class="msg-reaction ${data.mine ? 'mine' : ''}" onclick="react(${m.id},'${emoji}')" title="${data.users.join(', ')}">${emoji} ${data.count}</span>`;
+  });
+
+  return `<div class="msg${pinClass}" id="msg-${m.id}">
+    <div class="msg-avatar">${avatarHtml}</div>
+    <div class="msg-body">
+      ${replyHtml}
+      <div class="msg-header">
+        <span class="msg-name">${esc(m.username)}</span>
+        <span class="msg-role">${esc(m.role)}</span>
+        <span class="msg-time">${time}</span>
+        ${m.is_pinned ? '<span style="font-size:0.62rem;color:var(--neon-yellow);">📌</span>' : ''}
+      </div>
+      <div class="msg-content">${content}</div>
+      <div class="msg-reactions" id="reactions-${m.id}">${reactHtml}</div>
+      <div class="msg-actions">
+        <button class="msg-action-btn" onclick="replyToMsg(${m.id},'${esc(m.username)}')">↩ Reply</button>
+        <button class="msg-action-btn" onclick="showEmojiPicker(${m.id})">😀</button>
+        ${isAdmin ? `<button class="msg-action-btn" onclick="pinMsg(${m.id})">${m.is_pinned ? 'Unpin' : '📌 Pin'}</button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// Send message
+function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const content = input.value.trim();
+  if (!content || !currentRoom) return;
+  socket.emit('send-message', { room_id: currentRoom, content, reply_to: replyTo });
+  input.value = '';
+  cancelReply();
+  socket.emit('stop-typing', currentRoom);
+}
+
+document.getElementById('chatInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+// Typing indicator
+document.getElementById('chatInput').addEventListener('input', () => {
+  if (!currentRoom) return;
+  socket.emit('typing', currentRoom);
+  clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(() => socket.emit('stop-typing', currentRoom), 2000);
+});
+
+// Reply
+function replyToMsg(msgId, username) {
+  replyTo = msgId;
+  document.getElementById('replyToUser').textContent = username;
+  document.getElementById('replyPreview').style.display = 'flex';
+  document.getElementById('chatInput').focus();
+}
+function cancelReply() {
+  replyTo = null;
+  document.getElementById('replyPreview').style.display = 'none';
+}
+
+// React
+async function react(msgId, emoji) {
+  await fetch(`/api/chat/messages/${msgId}/react`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ emoji })
+  });
+}
+
+function showEmojiPicker(msgId) {
+  // Remove any existing
+  document.querySelectorAll('.emoji-picker').forEach(el => el.remove());
+  const container = document.querySelector(`#msg-${msgId} .msg-actions`);
+  const picker = document.createElement('div');
+  picker.className = 'emoji-picker open';
+  picker.style.position = 'relative';
+  EMOJIS.forEach(e => {
+    const btn = document.createElement('button');
+    btn.className = 'emoji-btn';
+    btn.textContent = e;
+    btn.onclick = () => { react(msgId, e); picker.remove(); };
+    picker.appendChild(btn);
+  });
+  container.appendChild(picker);
+  setTimeout(() => document.addEventListener('click', function close(ev) {
+    if (!picker.contains(ev.target)) { picker.remove(); document.removeEventListener('click', close); }
+  }), 10);
+}
+
+// Pin
+async function pinMsg(msgId) {
+  await fetch(`/api/chat/messages/${msgId}/pin`, { method: 'POST' });
+}
+
+// Socket events
+socket.on('new-message', (msg) => {
+  if (msg.room_id !== currentRoom) return;
+  const container = document.getElementById('chatMessages');
+  container.insertAdjacentHTML('beforeend', renderMsg(msg, []));
+  container.scrollTop = container.scrollHeight;
+});
+
+socket.on('user-typing', (data) => {
+  if (data.room_id !== currentRoom) return;
+  document.getElementById('typingIndicator').textContent = `${data.username} is typing...`;
+});
+socket.on('user-stop-typing', (data) => {
+  if (data.room_id !== currentRoom) return;
+  document.getElementById('typingIndicator').textContent = '';
+});
+socket.on('message-pinned', (data) => {
+  const el = document.getElementById(`msg-${data.id}`);
+  if (el) { if (data.is_pinned) el.classList.add('msg-pinned'); else el.classList.remove('msg-pinned'); }
+});
+socket.on('reactions-updated', (data) => {
+  const el = document.getElementById(`reactions-${data.message_id}`);
+  if (!el) return;
+  const reactionMap = {};
+  data.reactions.forEach(r => {
+    if (!reactionMap[r.emoji]) reactionMap[r.emoji] = { count: 0, users: [], mine: false };
+    reactionMap[r.emoji].count++;
+    reactionMap[r.emoji].users.push(r.username);
+    if (r.user_id === userId) reactionMap[r.emoji].mine = true;
+  });
+  let html = '';
+  Object.entries(reactionMap).forEach(([emoji, d]) => {
+    html += `<span class="msg-reaction ${d.mine?'mine':''}" onclick="react(${data.message_id},'${emoji}')" title="${d.users.join(', ')}">${emoji} ${d.count}</span>`;
+  });
+  el.innerHTML = html;
+});
+
+// Auto-join first room
+<% if (rooms.length > 0) { %>
+joinRoom(<%= rooms[0].id %>);
+<% } %>
+</script>
+
+<%- include('../partials/footer') %>

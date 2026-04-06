@@ -1,0 +1,118 @@
+<%- include('../partials/header') %>
+
+<style>
+.staff-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px; margin-top: 16px;
+}
+.staff-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; display: flex; align-items: center; gap: 14px;
+  text-decoration: none; transition: all 0.15s; cursor: pointer;
+}
+.staff-card:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+.staff-card-avatar {
+  width: 44px; height: 44px; border-radius: 50%; background: var(--bg-input);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; font-weight: 700; color: var(--accent);
+  border: 2px solid var(--border-strong); overflow: hidden; flex-shrink: 0; position: relative;
+}
+.staff-card-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.online-dot {
+  position: absolute; bottom: 0; right: 0; width: 12px; height: 12px;
+  border-radius: 50%; border: 2px solid var(--bg-card);
+}
+.online-dot.on { background: var(--neon-mint); }
+.online-dot.off { background: var(--text-muted); }
+.staff-card-info { flex: 1; min-width: 0; }
+.staff-card-name {
+  font-size: 0.88rem; font-weight: 700; color: var(--text-bright);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.staff-card-role { font-size: 0.72rem; font-weight: 600; margin-top: 2px; }
+.staff-card-dept { font-size: 0.68rem; color: var(--text-muted); margin-top: 1px; }
+.staff-card-badges { display: flex; gap: 4px; margin-top: 4px; }
+
+.search-bar {
+  display: flex; gap: 10px; margin-bottom: 4px;
+}
+.search-bar input {
+  flex: 1; max-width: 360px; padding: 9px 14px; background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text-primary); font-family: 'Nunito', sans-serif; font-size: 0.85rem; outline: none;
+}
+.search-bar input:focus { border-color: var(--accent); }
+.staff-count { font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; }
+
+@media (max-width: 768px) { .staff-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="section-header">
+  <h1 class="section-title">👥 Staff Database</h1>
+</div>
+
+<div class="search-bar">
+  <input type="text" id="staffSearch" placeholder="Search by name, role, department..." autocomplete="off">
+</div>
+<div class="staff-count" id="staffCount"><%= staff.length %> staff members</div>
+
+<div class="staff-grid" id="staffGrid">
+  <% staff.forEach(s => { %>
+    <a href="/staff/<%= s.id %>" class="staff-card"
+       data-search="<%= s.username.toLowerCase() %> <%= s.role.toLowerCase() %> <%= (s.primary_department || '').toLowerCase() %> <%= s.discord_username.toLowerCase() %>">
+      <div class="staff-card-avatar">
+        <% if (s.custom_avatar || s.avatar_url) { %>
+          <img src="<%= s.custom_avatar || s.avatar_url %>" alt="">
+        <% } else { %>
+          <%= s.username.charAt(0).toUpperCase() %>
+        <% } %>
+        <span class="online-dot <%= s.is_online ? 'on' : 'off' %>"></span>
+      </div>
+      <div class="staff-card-info">
+        <div class="staff-card-name"><%= s.username %></div>
+        <div class="staff-card-role" style="color: <%= 
+          s.role.includes('Host') || s.role.includes('Director') ? '#fde68a' :
+          s.role.includes('Manager') ? '#f9a8d4' :
+          s.role.includes('Advisor') ? '#67e8f9' :
+          s.role.includes('Administrator') ? '#c4b5fd' :
+          s.role.includes('Lead') ? '#6ee7b7' :
+          s.role.includes('Senior Staff') ? '#86efac' :
+          s.role.includes('Junior Staff') ? '#a7f3d0' :
+          s.role.includes('Intern') ? '#bef264' : '#d4d0e0'
+        %>;"><%= s.role %></div>
+        <div class="staff-card-dept"><%= s.primary_department || '' %></div>
+        <div class="staff-card-badges">
+          <% if (s.strike_count > 0) { %>
+            <span class="badge badge-peach"><%= s.strike_count %> strike<%= s.strike_count !== 1 ? 's' : '' %></span>
+          <% } %>
+        </div>
+      </div>
+    </a>
+  <% }); %>
+</div>
+
+<% if (staff.length === 0) { %>
+  <div class="card text-center mt-2" style="padding:40px;">
+    <p class="text-muted">No staff members visible at your rank level.</p>
+  </div>
+<% } %>
+
+<script>
+const searchInput = document.getElementById('staffSearch');
+const grid = document.getElementById('staffGrid');
+const countEl = document.getElementById('staffCount');
+const cards = grid.querySelectorAll('.staff-card');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.toLowerCase().trim();
+  let visible = 0;
+  cards.forEach(card => {
+    const match = !q || card.dataset.search.includes(q);
+    card.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+  countEl.textContent = `${visible} staff member${visible !== 1 ? 's' : ''}`;
+});
+</script>
+
+<%- include('../partials/footer') %>

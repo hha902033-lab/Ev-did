@@ -1,0 +1,40 @@
+<%- include('../partials/header') %>
+
+<div style="max-width:600px;">
+  <h1 class="section-title mb-2">📁 Create New Case</h1>
+  <div class="card">
+    <form method="POST" action="/cases/new">
+      <div class="form-group">
+        <label class="form-label">Case Title</label>
+        <input type="text" name="title" class="form-input" required placeholder="e.g. Repeated harassment in #general">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-textarea" placeholder="Describe the situation..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Target Discord ID</label>
+        <input type="text" name="target_discord_id" class="form-input" placeholder="e.g. 123456789012345678">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Target Username</label>
+        <input type="text" name="target_username" class="form-input" placeholder="Discord username">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assign To</label>
+        <select name="assigned_to" class="form-select">
+          <option value="">— Unassigned —</option>
+          <% staff.forEach(s => { %>
+            <option value="<%= s.id %>"><%= s.username %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button type="submit" class="btn btn-primary">Create Case</button>
+        <a href="/cases" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

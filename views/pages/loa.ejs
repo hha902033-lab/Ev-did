@@ -1,0 +1,112 @@
+<%- include('../partials/header') %>
+
+<style>
+.loa-layout { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+.loa-status {
+  display: inline-flex; padding: 2px 8px; border-radius: 8px;
+  font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+}
+.loa-status.pending { background: rgba(253,230,138,0.15); color: var(--neon-yellow); }
+.loa-status.approved { background: rgba(110,231,183,0.15); color: var(--neon-mint); }
+.loa-status.denied { background: rgba(252,165,165,0.15); color: var(--neon-peach); }
+
+.loa-row {
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px; text-decoration: none;
+}
+.loa-row:hover { background: rgba(167,139,250,0.03); }
+.loa-row:last-child { border-bottom: none; }
+.loa-row-info { flex: 1; }
+.loa-row-dates { font-size: 0.82rem; font-weight: 600; color: var(--text-bright); }
+.loa-row-reason { font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
+.loa-row-meta { font-size: 0.65rem; color: var(--text-muted); margin-top: 2px; }
+
+@media (max-width: 768px) { .loa-layout { grid-template-columns: 1fr; } }
+</style>
+
+<div class="section-header">
+  <h1 class="section-title">🏖️ Leave of Absence</h1>
+</div>
+
+<% if (success) { %><div class="banner banner-success">✓ <%= success %></div><% } %>
+<% if (error) { %><div class="banner banner-error">⚠️ <%= error %></div><% } %>
+
+<div class="loa-layout">
+  <!-- Request Form -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Request LOA</div>
+        <div class="card-subtitle">Submit a leave of absence request for admin approval.</div>
+      </div>
+      <form method="POST" action="/loa">
+        <div class="form-group">
+          <label class="form-label">Reason</label>
+          <textarea name="reason" class="form-textarea" required placeholder="Why do you need time off?"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Start Date</label>
+          <input type="date" name="start_date" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">End Date</label>
+          <input type="date" name="end_date" class="form-input" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit Request</button>
+      </form>
+    </div>
+
+    <!-- My LOAs -->
+    <div class="card mt-2">
+      <div class="card-header">
+        <div class="card-title">My Requests</div>
+      </div>
+      <% if (myLoas.length === 0) { %>
+        <p class="text-muted text-sm">No LOA requests yet.</p>
+      <% } else { %>
+        <% myLoas.forEach(l => { %>
+          <a href="/loa/<%= l.id %>" class="loa-row">
+            <span class="loa-status <%= l.status.toLowerCase() %>"><%= l.status %></span>
+            <div class="loa-row-info">
+              <div class="loa-row-dates"><%= new Date(l.start_date).toLocaleDateString() %> — <%= new Date(l.end_date).toLocaleDateString() %></div>
+              <div class="loa-row-reason"><%= l.reason %></div>
+            </div>
+          </a>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Admin View: All LOAs -->
+  <% if (canApprove) { %>
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">All LOA Requests</div>
+        <div class="card-subtitle">Review and manage all staff LOA requests.</div>
+      </div>
+      <% if (allLoas.length === 0) { %>
+        <p class="text-muted text-sm">No LOA requests.</p>
+      <% } else { %>
+        <% allLoas.forEach(l => { %>
+          <a href="/loa/<%= l.id %>" class="loa-row">
+            <span class="loa-status <%= l.status.toLowerCase() %>"><%= l.status %></span>
+            <div class="loa-row-info">
+              <div class="loa-row-dates">
+                <strong><%= l.requester %></strong> ·
+                <%= new Date(l.start_date).toLocaleDateString() %> — <%= new Date(l.end_date).toLocaleDateString() %>
+              </div>
+              <div class="loa-row-reason"><%= l.reason %></div>
+              <% if (l.reviewer_name) { %>
+                <div class="loa-row-meta">Reviewed by <%= l.reviewer_name %></div>
+              <% } %>
+            </div>
+          </a>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,102 @@
+<%- include('../partials/header') %>
+
+<% if (success) { %><div class="banner banner-success">✓ <%= success %></div><% } %>
+<% if (error) { %><div class="banner banner-error">⚠️ <%= error %></div><% } %>
+
+<div style="max-width:800px;">
+  <div class="card mb-2">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+      <% const t = action.action_type.toLowerCase(); const cls = t.includes('warn') ? 'warn' : t==='mute'||t==='timeout' ? 'mute' : t==='kick' ? 'kick' : t==='ban'||t==='softban' ? 'ban' : t==='unban' ? 'unban' : 'note'; %>
+      <span style="padding:4px 14px;border-radius:10px;font-size:0.82rem;font-weight:700;text-transform:uppercase;" class="action-type <%= cls %>"><%= action.action_type %></span>
+      <span class="mono text-sm text-muted">#<%= action.id %></span>
+      <span style="margin-left:auto;font-size:0.62rem;padding:2px 8px;border-radius:6px;background:rgba(110,231,183,0.1);color:var(--neon-mint);"><%= action.source %></span>
+    </div>
+
+    <div class="detail-row" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:0.78rem;color:var(--text-muted);">Target</span>
+      <span style="font-size:0.78rem;font-weight:600;">
+        <% if (action.target_discord_id) { %><a href="/moderation/user/<%= action.target_discord_id %>"><%= action.target_username || action.target_discord_id %></a>
+        <% } else { %><%= action.target_username || 'Unknown' %><% } %>
+      </span>
+    </div>
+    <div class="detail-row" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:0.78rem;color:var(--text-muted);">Moderator</span>
+      <span style="font-size:0.78rem;font-weight:600;"><%= action.moderator || 'Unknown' %></span>
+    </div>
+    <div class="detail-row" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:0.78rem;color:var(--text-muted);">Time</span>
+      <span style="font-size:0.78rem;font-family:'JetBrains Mono',monospace;"><%= new Date(action.created_at).toLocaleString() %></span>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;">Reason</div>
+      <div style="font-size:0.88rem;color:var(--text-primary);line-height:1.6;padding:12px;background:var(--bg-input);border-radius:var(--radius-sm);">
+        <% if (action.reason) { %><%= action.reason %><% } else { %><span style="color:var(--neon-peach);">⚠️ No reason provided</span><% } %>
+      </div>
+    </div>
+
+    <% if (linkedCase) { %>
+    <div style="margin-top:14px;">
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;">Linked Case</div>
+      <a href="/cases/<%= linkedCase.id %>" class="btn btn-sm btn-secondary">
+        #<%= linkedCase.id %> — <%= linkedCase.title %> (<%= linkedCase.status %>)
+      </a>
+    </div>
+    <% } %>
+  </div>
+
+  <!-- Evidence -->
+  <div class="card mb-2">
+    <div class="card-title" style="margin-bottom:12px;">📷 Evidence</div>
+    <% if (action.evidence_urls && action.evidence_urls.length > 0) { %>
+      <% action.evidence_urls.forEach(url => { %>
+        <div style="margin-bottom:10px;">
+          <a href="<%= url %>" target="_blank" style="font-size:0.78rem;word-break:break-all;"><%= url %></a>
+          <% if (url.match(/\.(jpg|jpeg|png|gif|webp)(\?|$)/i)) { %>
+            <div style="margin-top:6px;"><img src="<%= url %>" style="max-width:100%;max-height:300px;border-radius:var(--radius-sm);border:1px solid var(--border);" loading="lazy"></div>
+          <% } %>
+        </div>
+      <% }); %>
+    <% } else { %>
+      <p class="text-muted text-sm">No evidence attached.</p>
+    <% } %>
+  </div>
+
+  <!-- Edit Form -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:12px;">Edit</div>
+    <form method="POST" action="/moderation/action/<%= action.id %>">
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea name="notes" class="form-textarea"><%= action.notes || '' %></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Add Evidence URL</label>
+        <input type="url" name="evidence_url" class="form-input" placeholder="https://...">
+      </div>
+      <% if (!linkedCase) { %>
+      <div class="form-group">
+        <label class="form-label">Link to Case</label>
+        <select name="case_id" class="form-select">
+          <option value="">— None —</option>
+          <% openCases.forEach(c => { %>
+            <option value="<%= c.id %>">#<%= c.id %> — <%= c.title %></option>
+          <% }); %>
+        </select>
+      </div>
+      <% } %>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.action-type.warn { background: rgba(253,230,138,0.15); color: var(--neon-yellow); }
+.action-type.mute { background: rgba(125,211,252,0.15); color: var(--neon-blue); }
+.action-type.kick { background: rgba(249,168,212,0.15); color: var(--neon-pink); }
+.action-type.ban { background: rgba(252,165,165,0.15); color: var(--neon-peach); }
+.action-type.unban { background: rgba(110,231,183,0.15); color: var(--neon-mint); }
+.action-type.note { background: rgba(167,139,250,0.15); color: var(--accent); }
+</style>
+
+<%- include('../partials/footer') %>

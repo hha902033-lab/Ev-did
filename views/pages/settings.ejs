@@ -1,0 +1,86 @@
+<%- include('../partials/header') %>
+
+<div class="section-header">
+  <h1 class="section-title">🔧 Settings</h1>
+</div>
+
+<% if (success) { %>
+  <div class="banner banner-success">✓ <%= success %></div>
+<% } %>
+<% if (error) { %>
+  <div class="banner banner-error">⚠️ <%= error %></div>
+<% } %>
+
+<form method="POST" action="/settings">
+  <div class="grid-2">
+    <div class="wizard-step">
+      <h3>🤖 Discord Bot</h3>
+      <div class="form-group mt-1">
+        <label class="form-label">Bot Token</label>
+        <input type="password" name="bot_token" class="form-input" value="<%= config.bot_token || '' %>">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Server ID</label>
+        <input type="text" name="server_id" class="form-input" value="<%= config.server_id || '' %>">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bleed Bot ID</label>
+        <input type="text" name="bleed_bot_id" class="form-input" value="<%= config.bleed_bot_id || '593921296224747521' %>">
+      </div>
+    </div>
+
+    <div class="wizard-step">
+      <h3>⚙️ General</h3>
+      <div class="form-group mt-1">
+        <label class="form-label">LOA Role Name</label>
+        <input type="text" name="loa_role_name" class="form-input" value="<%= config.loa_role_name || 'On Leave' %>">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message Retention</label>
+        <select name="retention_days" class="form-select">
+          <option value="30" <%= config.retention_days === '30' ? 'selected' : '' %>>30 days</option>
+          <option value="60" <%= config.retention_days === '60' ? 'selected' : '' %>>60 days</option>
+          <option value="90" <%= config.retention_days === '90' ? 'selected' : '' %>>90 days</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Analytics Min Role</label>
+        <select name="analytics_min_role" class="form-select">
+          <option value="Senior Administrator" <%= config.analytics_min_role === 'Senior Administrator' ? 'selected' : '' %>>Senior Administrator+</option>
+          <option value="Head Administrator" <%= config.analytics_min_role === 'Head Administrator' ? 'selected' : '' %>>Head Administrator+</option>
+          <option value="Community Manager" <%= config.analytics_min_role === 'Community Manager' ? 'selected' : '' %>>Community Manager+</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="wizard-step mt-2">
+    <h3>🔒 Maintenance Mode</h3>
+    <div class="form-group mt-1">
+      <label class="checkbox-item">
+        <input type="checkbox" name="maintenance_mode" value="on" <%= config.maintenance_mode === 'true' ? 'checked' : '' %>>
+        <span class="checkbox-label">Enable maintenance mode (only Host & CD can access)</span>
+      </label>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Maintenance Message</label>
+      <textarea name="maintenance_message" class="form-textarea" placeholder="We'll be back soon..."><%= config.maintenance_message || '' %></textarea>
+    </div>
+  </div>
+
+  <div class="mt-2">
+    <button type="submit" class="btn btn-primary btn-lg">Save Settings</button>
+  </div>
+
+  <% if (config.bot_api_key) { %>
+  <div class="card mt-2">
+    <div class="card-title">🔑 API Key</div>
+    <p class="text-sm text-muted mt-1">Your bot API key (partially hidden):</p>
+    <code class="mono text-sm" style="color:var(--neon-yellow);">
+      <%= config.bot_api_key.substring(0, 8) %>....<%= config.bot_api_key.substring(config.bot_api_key.length - 8) %>
+    </code>
+  </div>
+  <% } %>
+</form>
+
+<%- include('../partials/footer') %>

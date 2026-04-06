@@ -1,0 +1,137 @@
+<%- include('../partials/header') %>
+
+<style>
+.quiz-container { max-width: 700px; }
+.quiz-header { margin-bottom: 24px; }
+.quiz-header h1 { font-size: 1.4rem; font-weight: 800; }
+.quiz-header p { color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px; }
+
+.quiz-result-banner {
+  padding: 18px 22px; border-radius: var(--radius); margin-bottom: 24px;
+  display: flex; align-items: center; gap: 16px;
+}
+.quiz-result-banner.passed { background: rgba(110,231,183,0.1); border: 1px solid rgba(110,231,183,0.2); }
+.quiz-result-banner.other { background: rgba(125,211,252,0.1); border: 1px solid rgba(125,211,252,0.2); }
+.quiz-score {
+  font-family: 'JetBrains Mono', monospace; font-size: 1.8rem; font-weight: 800;
+  color: var(--text-bright);
+}
+.quiz-score-label { font-size: 0.82rem; color: var(--text-secondary); }
+
+.question-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px 24px; margin-bottom: 16px;
+}
+.question-num {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+  color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.question-text { font-size: 1rem; font-weight: 600; color: var(--text-bright); margin: 6px 0 14px; line-height: 1.5; }
+.question-type-badge {
+  display: inline-block; font-size: 0.62rem; padding: 2px 7px; border-radius: 8px;
+  background: rgba(167,139,250,0.1); color: var(--accent); font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.03em; margin-left: 8px;
+}
+
+.option-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 6px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  cursor: pointer; transition: all 0.12s;
+}
+.option-item:hover { border-color: var(--accent); background: rgba(167,139,250,0.04); }
+.option-item input[type="radio"] { accent-color: var(--accent); flex-shrink: 0; }
+.option-item label { cursor: pointer; font-size: 0.88rem; color: var(--text-primary); flex: 1; }
+
+.short-answer-input {
+  width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text-primary); font-family: 'Nunito', sans-serif;
+  font-size: 0.88rem; outline: none;
+}
+.short-answer-input:focus { border-color: var(--accent); }
+
+.quiz-submit { margin-top: 24px; display: flex; gap: 12px; }
+</style>
+
+<div class="quiz-container">
+  <div class="quiz-header">
+    <a href="/handbook/<%= section.id %>" style="font-size:0.82rem;color:var(--accent);">← Back to <%= section.title %></a>
+    <h1 style="margin-top:12px;"><%= section.icon %> <%= quiz.title %></h1>
+    <p>This quiz is proof of reading only — no impact on promotions or standing. You can retake it anytime.</p>
+  </div>
+
+  <% if (prevResult) { %>
+    <div class="quiz-result-banner <%= prevResult.score === prevResult.total ? 'passed' : 'other' %>">
+      <div>
+        <div class="quiz-score"><%= prevResult.score %>/<%= prevResult.total %></div>
+        <div class="quiz-score-label">
+          <%= prevResult.score === prevResult.total ? 'Perfect score!' : 'Previous attempt' %>
+          · <%= new Date(prevResult.completed_at).toLocaleDateString() %>
+        </div>
+      </div>
+    </div>
+  <% } %>
+
+  <% const completed = (typeof req !== 'undefined' ? false : false); /* check query param in script */ %>
+
+  <form method="POST" action="/handbook/<%= section.id %>/quiz">
+    <% questions.forEach((q, i) => { %>
+      <div class="question-card">
+        <div>
+          <span class="question-num">Question <%= i + 1 %></span>
+          <span class="question-type-badge">
+            <%= q.question_type === 'multiple_choice' ? 'Multiple Choice' : q.question_type === 'true_false' ? 'True/False' : 'Short Answer' %>
+          </span>
+        </div>
+        <div class="question-text"><%= q.question_text %></div>
+
+        <% if (q.question_type === 'multiple_choice' && q.options) { %>
+          <% const opts = typeof q.options === 'string' ? JSON.parse(q.options) : q.options; %>
+          <% opts.forEach((opt, oi) => { %>
+            <div class="option-item" onclick="this.querySelector('input').checked=true">
+              <input type="radio" name="q_<%= q.id %>" value="<%= opt %>" id="q<%= q.id %>_o<%= oi %>" required>
+              <label for="q<%= q.id %>_o<%= oi %>"><%= opt %></label>
+            </div>
+          <% }); %>
+        <% } else if (q.question_type === 'true_false') { %>
+          <div class="option-item" onclick="this.querySelector('input').checked=true">
+            <input type="radio" name="q_<%= q.id %>" value="True" id="q<%= q.id %>_t" required>
+            <label for="q<%= q.id %>_t">True</label>
+          </div>
+          <div class="option-item" onclick="this.querySelector('input').checked=true">
+            <input type="radio" name="q_<%= q.id %>" value="False" id="q<%= q.id %>_f">
+            <label for="q<%= q.id %>_f">False</label>
+          </div>
+        <% } else { %>
+          <input type="text" name="q_<%= q.id %>" class="short-answer-input" placeholder="Type your answer..." required>
+        <% } %>
+      </div>
+    <% }); %>
+
+    <% if (questions.length === 0) { %>
+      <div class="card text-center" style="padding:40px;">
+        <p class="text-muted">No questions added to this quiz yet.</p>
+      </div>
+    <% } else { %>
+      <div class="quiz-submit">
+        <button type="submit" class="btn btn-primary btn-lg">Submit Quiz</button>
+        <a href="/handbook/<%= section.id %>" class="btn btn-secondary btn-lg">Cancel</a>
+      </div>
+    <% } %>
+  </form>
+</div>
+
+<script>
+// Check if just completed
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('completed') === 'true') {
+  const score = urlParams.get('score');
+  const total = urlParams.get('total');
+  // Show inline banner
+  const banner = document.createElement('div');
+  banner.className = 'banner banner-success';
+  banner.innerHTML = `✓ Quiz completed! Score: ${score}/${total}`;
+  document.querySelector('.quiz-container').insertBefore(banner, document.querySelector('.quiz-header').nextSibling);
+}
+</script>
+
+<%- include('../partials/footer') %>

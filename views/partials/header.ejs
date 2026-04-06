@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> — Living Room HQ</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
+  <meta name="theme-color" content="#0e0e1e">
+  <meta name="description" content="Living Room HQ — Staff Management Portal">
+</head>
+<body>
+<div class="app-layout">
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <button class="sidebar-close" onclick="document.getElementById('sidebar').classList.remove('open')">✕</button>
+    <div class="sidebar-header">
+      <span class="sidebar-logo">🌙</span>
+      <span class="sidebar-brand">Living Room <span>HQ</span></span>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-label">Main</div>
+        <a href="/dashboard" class="nav-link"><span class="nav-icon">🏠</span> Dashboard</a>
+        <a href="/handbook" class="nav-link"><span class="nav-icon">📖</span> Handbook</a>
+      </div>
+      <% if (user && user.role !== 'Member') { %>
+      <div class="nav-section">
+        <div class="nav-section-label">Staff</div>
+        <a href="/staff" class="nav-link"><span class="nav-icon">👥</span> Staff Database</a>
+        <a href="/hierarchy" class="nav-link"><span class="nav-icon">🏛️</span> Hierarchy</a>
+        <a href="/permissions" class="nav-link"><span class="nav-icon">🔑</span> Permissions</a>
+        <a href="/loa" class="nav-link"><span class="nav-icon">🏖️</span> LOA</a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">Moderation</div>
+        <a href="/moderation" class="nav-link"><span class="nav-icon">⚖️</span> Mod Actions</a>
+        <a href="/cases" class="nav-link"><span class="nav-icon">📁</span> Cases</a>
+        <a href="/audit-log" class="nav-link"><span class="nav-icon">📋</span> Audit Log</a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">Communication</div>
+        <a href="/chat" class="nav-link"><span class="nav-icon">💬</span> Chat</a>
+        <a href="/announcements" class="nav-link"><span class="nav-icon">📢</span> Announcements</a>
+        <a href="/suggestions" class="nav-link"><span class="nav-icon">💡</span> Suggestions</a>
+      </div>
+      <% } %>
+      <% if (user && ['Host','Community Director','Community Manager','Community Advisor','Head Administrator','Senior Administrator','Junior Administrator'].includes(user.role)) { %>
+      <div class="nav-section">
+        <div class="nav-section-label">Admin</div>
+        <a href="/admin" class="nav-link"><span class="nav-icon">⚙️</span> Admin Panel</a>
+        <a href="/settings" class="nav-link"><span class="nav-icon">🔧</span> Settings</a>
+      </div>
+      <% } %>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-avatar">
+        <% if (user && user.avatar_url) { %>
+          <img src="<%= user.avatar_url %>" alt="">
+        <% } else { %>
+          <%= user ? user.username.charAt(0).toUpperCase() : '?' %>
+        <% } %>
+      </div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-username"><%= user ? user.username : 'Guest' %></div>
+        <div class="sidebar-role"><%= user ? user.role : '' %></div>
+      </div>
+      <a href="/logout" class="sidebar-logout" title="Logout">🚪</a>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main-content">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="mobile-hamburger" onclick="document.getElementById('sidebar').classList.add('open')">☰</button>
+        <div class="breadcrumbs">
+          <span>🌙</span>
+          <span class="sep">›</span>
+          <% if (typeof breadcrumbs !== 'undefined' && breadcrumbs) { %>
+            <% breadcrumbs.forEach((b, i) => { %>
+              <% if (i < breadcrumbs.length - 1) { %>
+                <a href="<%= b.href %>"><%= b.label %></a>
+                <span class="sep">›</span>
+              <% } else { %>
+                <span class="current"><%= b.label %></span>
+              <% } %>
+            <% }); %>
+          <% } else { %>
+            <span class="current"><%= title %></span>
+          <% } %>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="cmd-palette-btn">
+          Search... <kbd>⌘K</kbd>
+        </button>
+        <div class="notif-bell" style="position:relative;">
+          🔔
+          <span class="notif-badge" style="display:none;">0</span>
+          <div class="notif-dropdown">
+            <div class="notif-dropdown-header">
+              <h4>Notifications</h4>
+              <span class="notif-mark-all">Mark all read</span>
+            </div>
+            <div class="notif-list">
+              <div class="notif-empty">No notifications</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Command Palette -->
+    <div class="cmd-overlay">
+      <div class="cmd-modal">
+        <input type="text" class="cmd-input" placeholder="Search pages... (type to filter)">
+        <div class="cmd-results"></div>
+      </div>
+    </div>
+
+    <!-- Page Content -->
+    <main class="page-content">

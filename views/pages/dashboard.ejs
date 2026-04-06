@@ -1,0 +1,110 @@
+<%- include('../partials/header') %>
+
+<div class="section-header">
+  <div>
+    <h1 class="section-title"><%= greeting %>, <%= user.username %> 🌙</h1>
+    <p class="text-sm text-muted" style="margin-top:4px;"><%= user.role %> · Last login tracked</p>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon lavender">👥</div>
+    <div>
+      <div class="stat-value"><%= stats.staffCount %></div>
+      <div class="stat-label">Active Staff</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon mint">🏖️</div>
+    <div>
+      <div class="stat-value"><%= stats.pendingLoa %></div>
+      <div class="stat-label">Pending LOAs</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon peach">⚖️</div>
+    <div>
+      <div class="stat-value"><%= stats.todayActions %></div>
+      <div class="stat-label">Mod Actions Today</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon blue">🟢</div>
+    <div>
+      <div class="stat-value"><%= stats.onlineStaff %></div>
+      <div class="stat-label">Online Staff</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Daily Tasks -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📝 Daily Tasks</div>
+      <div class="card-subtitle">Your checklist for today</div>
+    </div>
+    <div class="task-progress">
+      <div class="progress-bar" style="flex:1;">
+        <div class="progress-fill task-progress-fill" style="width: <%= tasks.length > 0 ? Math.round((completedTasks.length / tasks.length) * 100) : 0 %>%;"></div>
+      </div>
+      <span class="task-progress-pct"><%= tasks.length > 0 ? Math.round((completedTasks.length / tasks.length) * 100) : 0 %>%</span>
+    </div>
+    <% tasks.forEach(task => { %>
+      <div class="checkbox-item <%= completedTasks.includes(task.key) ? 'checked' : '' %>">
+        <input type="checkbox" class="task-checkbox" data-task-key="<%= task.key %>" <%= completedTasks.includes(task.key) ? 'checked' : '' %>>
+        <span class="checkbox-label"><%= task.label %></span>
+      </div>
+    <% }); %>
+  </div>
+
+  <!-- Recent Announcements -->
+  <div class="card">
+    <div class="card-header">
+      <div class="flex-between">
+        <div class="card-title">📢 Recent Announcements</div>
+        <a href="/announcements" class="btn btn-sm btn-secondary">View All</a>
+      </div>
+    </div>
+    <% if (announcements.length === 0) { %>
+      <p class="text-muted text-sm">No announcements yet.</p>
+    <% } else { %>
+      <% announcements.forEach(a => { %>
+        <div class="announcement-preview">
+          <a href="/announcements/<%= a.id %>" class="announcement-preview-title">
+            <% if (a.is_pinned) { %>📌 <% } %><%= a.title %>
+          </a>
+          <div class="announcement-preview-meta">
+            by <%= a.author || 'Unknown' %> · <%= new Date(a.created_at).toLocaleDateString() %>
+          </div>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+</div>
+
+<% if (isAdmin && alerts.length > 0) { %>
+<div class="card mt-2">
+  <div class="card-header">
+    <div class="card-title">🚨 Admin Alerts</div>
+    <div class="card-subtitle"><%= alerts.length %> unread alert<%= alerts.length !== 1 ? 's' : '' %></div>
+  </div>
+  <% alerts.forEach(alert => { %>
+    <div class="alert-card">
+      <span>⚠️</span>
+      <span><%= alert.message %></span>
+      <span class="alert-dismiss" data-alert-id="<%= alert.id %>" title="Dismiss">✕</span>
+    </div>
+  <% }); %>
+</div>
+<% } %>
+
+<% if (isAdmin && parseInt(stats.pendingUsers) > 0) { %>
+<div class="banner banner-warning mt-2">
+  👤 There are <strong><%= stats.pendingUsers %></strong> pending user(s) awaiting verification. <a href="/admin/pending">Review now →</a>
+</div>
+<% } %>
+
+<%- include('../partials/footer') %>

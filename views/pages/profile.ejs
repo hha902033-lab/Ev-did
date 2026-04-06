@@ -1,0 +1,99 @@
+<%- include('../partials/header') %>
+
+<% if (success) { %>
+  <div class="banner banner-success">✓ <%= success %></div>
+<% } %>
+<% if (error) { %>
+  <div class="banner banner-error">⚠️ <%= error %></div>
+<% } %>
+
+<div class="profile-header">
+  <div class="profile-avatar">
+    <% if (profile.custom_avatar || profile.avatar_url) { %>
+      <img src="<%= profile.custom_avatar || profile.avatar_url %>" alt="">
+    <% } else { %>
+      <%= profile.username.charAt(0).toUpperCase() %>
+    <% } %>
+  </div>
+  <div>
+    <div class="profile-name"><%= profile.username %></div>
+    <div class="profile-meta"><%= profile.role %> · Discord: <%= profile.discord_username %></div>
+    <% if (profile.pronouns) { %><div class="profile-meta"><%= profile.pronouns %></div><% } %>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Edit Profile -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Edit Profile</div>
+    </div>
+    <form method="POST" action="/profile">
+      <div class="form-group">
+        <label class="form-label">Bio</label>
+        <textarea name="bio" class="form-textarea" placeholder="Tell us about yourself..."><%= profile.bio || '' %></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pronouns</label>
+        <input type="text" name="pronouns" class="form-input" placeholder="e.g. they/them" value="<%= profile.pronouns || '' %>">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Timezone</label>
+        <input type="text" name="timezone" class="form-input" placeholder="e.g. EST, PST, GMT+1" value="<%= profile.timezone || '' %>">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Custom Avatar URL</label>
+        <input type="url" name="custom_avatar" class="form-input" placeholder="https://..." value="<%= profile.custom_avatar || '' %>">
+        <div class="form-hint">Paste an image URL to override your Discord avatar.</div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+  </div>
+
+  <!-- Change Password + Login History -->
+  <div>
+    <div class="card mb-2">
+      <div class="card-header">
+        <div class="card-title">Change Password</div>
+      </div>
+      <form method="POST" action="/profile/password">
+        <div class="form-group">
+          <label class="form-label">Current Password</label>
+          <input type="password" name="current_password" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <input type="password" name="new_password" class="form-input" required minlength="8">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" name="confirm_password" class="form-input" required minlength="8">
+        </div>
+        <button type="submit" class="btn btn-secondary">Update Password</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Login History</div>
+        <div class="card-subtitle">Last 20 logins</div>
+      </div>
+      <% if (logins.length === 0) { %>
+        <p class="text-muted text-sm">No login history yet.</p>
+      <% } else { %>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th></tr></thead>
+            <tbody>
+              <% logins.forEach(l => { %>
+                <tr><td class="mono text-sm"><%= new Date(l.login_at).toLocaleString() %></td></tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

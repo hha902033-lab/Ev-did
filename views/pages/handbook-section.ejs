@@ -1,0 +1,412 @@
+<%- include('../partials/header') %>
+
+<style>
+.hs-layout { display: flex; gap: 24px; min-height: calc(100vh - 140px); }
+.hs-toc {
+  width: 240px; flex-shrink: 0; position: sticky; top: 72px;
+  max-height: calc(100vh - 80px); overflow-y: auto;
+}
+.hs-toc::-webkit-scrollbar { width: 3px; }
+.hs-toc::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+.hs-main { flex: 1; min-width: 0; }
+
+.hs-toc-item {
+  display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+  border-radius: var(--radius-sm); cursor: pointer; transition: all 0.12s;
+  color: var(--text-secondary); font-size: 0.78rem; font-weight: 500;
+  text-decoration: none; border-left: 2px solid transparent;
+}
+.hs-toc-item:hover { color: var(--text-bright); background: var(--bg-card); }
+.hs-toc-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(167,139,250,0.06); }
+.hs-toc-item .toc-num { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--text-muted); min-width: 24px; }
+
+.hs-section-title {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 24px;
+}
+.hs-section-title .icon { font-size: 2rem; }
+.hs-section-title h1 { font-size: 1.5rem; font-weight: 800; }
+.hs-section-title .num { font-size: 0.78rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+.subsection-block {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 20px 24px; margin-bottom: 16px; scroll-margin-top: 80px;
+}
+.subsection-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.subsection-id { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--accent); }
+.subsection-title { font-size: 1.05rem; font-weight: 700; color: var(--text-bright); margin-top: 2px; }
+.subsection-content {
+  font-size: 0.88rem; color: var(--text-primary); line-height: 1.7;
+  white-space: pre-wrap; word-break: break-word;
+}
+.subsection-actions { display: flex; gap: 6px; }
+
+.quiz-banner {
+  background: rgba(167,139,250,0.08); border: 1px solid rgba(167,139,250,0.2);
+  border-radius: var(--radius); padding: 18px 22px; margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.quiz-banner-text h3 { font-size: 0.95rem; font-weight: 700; color: var(--text-bright); }
+.quiz-banner-text p { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(8,8,16,0.75); z-index: 500;
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+  padding: 28px; width: 560px; max-width: 100%; max-height: 80vh; overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+}
+.modal-title { font-size: 1.1rem; font-weight: 700; color: var(--text-bright); margin-bottom: 16px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+@media (max-width: 768px) {
+  .hs-layout { flex-direction: column; }
+  .hs-toc { width: 100%; position: static; max-height: none; }
+}
+</style>
+
+<div class="hs-layout">
+  <!-- TOC Sidebar -->
+  <div class="hs-toc">
+    <a href="/handbook" class="hs-toc-item" style="margin-bottom:12px;color:var(--accent);">
+      ← All Sections
+    </a>
+    <% allSections.forEach(s => { %>
+      <a href="/handbook/<%= s.id %>" class="hs-toc-item <%= s.id === section.id ? 'active' : '' %>">
+        <span class="toc-num"><%= s.icon %></span>
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><%= s.title %></span>
+      </a>
+    <% }); %>
+  </div>
+
+  <!-- Main Content -->
+  <div class="hs-main">
+    <div class="hs-section-title">
+      <span class="icon"><%= section.icon %></span>
+      <div>
+        <div class="num">Section <%= section.section_number %></div>
+        <h1><%= section.title %></h1>
+      </div>
+      <% if (canEdit) { %>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <button class="btn btn-sm btn-secondary" onclick="openEditSection()">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="confirmDeleteSection()">Delete</button>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Quiz Banner -->
+    <% if (quiz) { %>
+      <div class="quiz-banner">
+        <div class="quiz-banner-text">
+          <h3>📝 <%= quiz.title %></h3>
+          <% if (quizCompleted) { %>
+            <p>Completed — Score: <%= quizResult.score %>/<%= quizResult.total %></p>
+          <% } else { %>
+            <p>Test your knowledge of this section (proof of reading only).</p>
+          <% } %>
+        </div>
+        <a href="/handbook/<%= section.id %>/quiz" class="btn btn-sm <%= quizCompleted ? 'btn-success' : 'btn-primary' %>">
+          <%= quizCompleted ? 'Retake Quiz' : 'Take Quiz' %>
+        </a>
+      </div>
+    <% } else if (canEdit) { %>
+      <div class="quiz-banner" style="background:rgba(253,230,138,0.06);border-color:rgba(253,230,138,0.15);">
+        <div class="quiz-banner-text">
+          <h3>📝 No Quiz Yet</h3>
+          <p>Create a quiz to track staff comprehension.</p>
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="openCreateQuiz()">Create Quiz</button>
+      </div>
+    <% } %>
+
+    <!-- Subsections -->
+    <% subsections.forEach(sub => { %>
+      <div class="subsection-block" id="sub-<%= sub.id %>">
+        <div class="subsection-header">
+          <div>
+            <div class="subsection-id"><%= sub.subsection_id %></div>
+            <div class="subsection-title"><%= sub.title %></div>
+          </div>
+          <% if (canEdit) { %>
+            <div class="subsection-actions">
+              <button class="btn btn-sm btn-secondary" onclick="openEditSub(<%= sub.id %>, '<%= sub.title.replace(/'/g,"\\'") %>')">Edit</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteSub(<%= sub.id %>)">Delete</button>
+            </div>
+          <% } %>
+        </div>
+        <div class="subsection-content"><%= sub.content %></div>
+      </div>
+    <% }); %>
+
+    <% if (subsections.length === 0) { %>
+      <div class="card text-center" style="padding:40px;">
+        <p class="text-muted">No subsections yet.</p>
+      </div>
+    <% } %>
+
+    <% if (canEdit) { %>
+      <button class="btn btn-primary mt-2" onclick="openCreateSub()">+ Add Subsection</button>
+    <% } %>
+  </div>
+</div>
+
+<!-- Edit Section Modal -->
+<div class="modal-overlay" id="editSectionModal">
+  <div class="modal-box">
+    <div class="modal-title">Edit Section</div>
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input type="text" id="editSectionTitle" class="form-input" value="<%= section.title %>">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Icon (emoji)</label>
+      <input type="text" id="editSectionIcon" class="form-input" value="<%= section.icon %>" maxlength="4">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('editSectionModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSection()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Subsection Modal -->
+<div class="modal-overlay" id="createSubModal">
+  <div class="modal-box">
+    <div class="modal-title">Add Subsection</div>
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input type="text" id="newSubTitle" class="form-input" placeholder="Subsection title">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Content</label>
+      <textarea id="newSubContent" class="form-textarea" style="min-height:200px;" placeholder="Subsection content..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('createSubModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createSub()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Subsection Modal -->
+<div class="modal-overlay" id="editSubModal">
+  <div class="modal-box">
+    <div class="modal-title">Edit Subsection</div>
+    <input type="hidden" id="editSubId">
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input type="text" id="editSubTitle" class="form-input">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Content</label>
+      <textarea id="editSubContent" class="form-textarea" style="min-height:200px;"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('editSubModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSub()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Quiz Modal -->
+<div class="modal-overlay" id="createQuizModal">
+  <div class="modal-box" style="width:640px;">
+    <div class="modal-title">Create Quiz for "<%= section.title %>"</div>
+    <div class="form-group">
+      <label class="form-label">Quiz Title</label>
+      <input type="text" id="quizTitle" class="form-input" value="<%= section.title %> Quiz">
+    </div>
+    <div id="quizQuestions"></div>
+    <button class="btn btn-sm btn-secondary mt-1" onclick="addQuestion()">+ Add Question</button>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('createQuizModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveQuiz()">Save Quiz</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const sectionId = <%= section.id %>;
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', (e) => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// Section edit
+function openEditSection() { document.getElementById('editSectionModal').classList.add('open'); }
+async function saveSection() {
+  const title = document.getElementById('editSectionTitle').value.trim();
+  const icon = document.getElementById('editSectionIcon').value.trim();
+  if (!title) return;
+  const res = await fetch(`/api/handbook/sections/${sectionId}`, {
+    method: 'PUT', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ title, icon })
+  });
+  if (res.ok) location.reload();
+  else alert('Failed to save');
+}
+
+async function confirmDeleteSection() {
+  if (!confirm('Delete this entire section and all its subsections? This cannot be undone.')) return;
+  const res = await fetch(`/api/handbook/sections/${sectionId}`, { method: 'DELETE' });
+  if (res.ok) window.location.href = '/handbook';
+  else alert('Failed to delete');
+}
+
+// Subsection CRUD
+function openCreateSub() { document.getElementById('createSubModal').classList.add('open'); }
+async function createSub() {
+  const title = document.getElementById('newSubTitle').value.trim();
+  const content = document.getElementById('newSubContent').value.trim();
+  if (!title || !content) return alert('Title and content are required');
+  const res = await fetch('/api/handbook/subsections', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ section_id: sectionId, title, content })
+  });
+  if (res.ok) location.reload();
+  else alert('Failed to create');
+}
+
+function openEditSub(id, title) {
+  document.getElementById('editSubId').value = id;
+  document.getElementById('editSubTitle').value = title;
+  // Get content from the DOM
+  const block = document.getElementById(`sub-${id}`);
+  const content = block.querySelector('.subsection-content').textContent;
+  document.getElementById('editSubContent').value = content;
+  document.getElementById('editSubModal').classList.add('open');
+}
+
+async function saveSub() {
+  const id = document.getElementById('editSubId').value;
+  const title = document.getElementById('editSubTitle').value.trim();
+  const content = document.getElementById('editSubContent').value.trim();
+  if (!title || !content) return;
+  const res = await fetch(`/api/handbook/subsections/${id}`, {
+    method: 'PUT', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ title, content })
+  });
+  if (res.ok) location.reload();
+  else alert('Failed to save');
+}
+
+async function deleteSub(id) {
+  if (!confirm('Delete this subsection?')) return;
+  const res = await fetch(`/api/handbook/subsections/${id}`, { method: 'DELETE' });
+  if (res.ok) location.reload();
+  else alert('Failed to delete');
+}
+
+// Quiz builder
+let questionCount = 0;
+function openCreateQuiz() {
+  questionCount = 0;
+  document.getElementById('quizQuestions').innerHTML = '';
+  addQuestion();
+  document.getElementById('createQuizModal').classList.add('open');
+}
+
+function addQuestion() {
+  questionCount++;
+  const html = `
+    <div class="card mt-1" id="qBlock${questionCount}" style="padding:14px;">
+      <div class="flex-between mb-1">
+        <strong class="text-sm">Question ${questionCount}</strong>
+        <button class="btn btn-sm btn-danger" onclick="document.getElementById('qBlock${questionCount}').remove()">Remove</button>
+      </div>
+      <div class="form-group">
+        <select class="form-select" id="qType${questionCount}" onchange="updateOptions(${questionCount})">
+          <option value="multiple_choice">Multiple Choice</option>
+          <option value="true_false">True / False</option>
+          <option value="short_answer">Short Answer</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <input type="text" class="form-input" id="qText${questionCount}" placeholder="Question text">
+      </div>
+      <div id="qOptions${questionCount}">
+        <div class="form-group">
+          <label class="form-label">Options (one per line)</label>
+          <textarea class="form-textarea" id="qOpts${questionCount}" style="min-height:80px;" placeholder="Option A\nOption B\nOption C\nOption D"></textarea>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Correct Answer</label>
+        <input type="text" class="form-input" id="qAnswer${questionCount}" placeholder="Exact correct answer">
+      </div>
+    </div>
+  `;
+  document.getElementById('quizQuestions').insertAdjacentHTML('beforeend', html);
+}
+
+function updateOptions(n) {
+  const type = document.getElementById(`qType${n}`).value;
+  const optDiv = document.getElementById(`qOptions${n}`);
+  if (type === 'true_false') {
+    optDiv.innerHTML = '<p class="text-sm text-muted">Options: True / False</p>';
+    document.getElementById(`qAnswer${n}`).placeholder = 'True or False';
+  } else if (type === 'short_answer') {
+    optDiv.innerHTML = '<p class="text-sm text-muted">No options — free text answer</p>';
+    document.getElementById(`qAnswer${n}`).placeholder = 'Expected answer';
+  } else {
+    optDiv.innerHTML = `
+      <div class="form-group">
+        <label class="form-label">Options (one per line)</label>
+        <textarea class="form-textarea" id="qOpts${n}" style="min-height:80px;" placeholder="Option A\nOption B\nOption C\nOption D"></textarea>
+      </div>
+    `;
+    document.getElementById(`qAnswer${n}`).placeholder = 'Exact correct answer';
+  }
+}
+
+async function saveQuiz() {
+  const title = document.getElementById('quizTitle').value.trim();
+  if (!title) return alert('Quiz title required');
+
+  const qBlocks = document.querySelectorAll('[id^="qBlock"]');
+  if (qBlocks.length === 0) return alert('Add at least one question');
+
+  const questions = [];
+  let valid = true;
+  qBlocks.forEach(block => {
+    const n = block.id.replace('qBlock', '');
+    const type = document.getElementById(`qType${n}`).value;
+    const text = document.getElementById(`qText${n}`).value.trim();
+    const answer = document.getElementById(`qAnswer${n}`).value.trim();
+    if (!text || !answer) { valid = false; return; }
+
+    let options = null;
+    if (type === 'multiple_choice') {
+      const optEl = document.getElementById(`qOpts${n}`);
+      if (optEl) options = optEl.value.split('\n').map(o => o.trim()).filter(Boolean);
+    } else if (type === 'true_false') {
+      options = ['True', 'False'];
+    }
+
+    questions.push({ question_type: type, question_text: text, options, correct_answer: answer });
+  });
+
+  if (!valid) return alert('All questions need text and a correct answer');
+
+  const res = await fetch('/api/handbook/quizzes', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ section_id: sectionId, title, questions })
+  });
+
+  if (res.ok) location.reload();
+  else alert('Failed to create quiz');
+}
+
+// Scroll to subsection from URL hash
+if (window.location.hash) {
+  const el = document.querySelector(window.location.hash);
+  if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 200);
+}
+</script>
+
+<%- include('../partials/footer') %>

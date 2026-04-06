@@ -1,0 +1,72 @@
+<%- include('../partials/header') %>
+
+<style>
+.ann-detail { max-width: 750px; }
+.ann-detail-title { font-size: 1.4rem; font-weight: 800; color: var(--text-bright); }
+.ann-detail-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.ann-detail-content { font-size: 0.92rem; color: var(--text-primary); line-height: 1.8; margin-top: 20px; white-space: pre-wrap; word-break: break-word; }
+.comment { padding: 14px 0; border-bottom: 1px solid var(--border); }
+.comment:last-child { border-bottom: none; }
+.comment-header { display: flex; align-items: baseline; gap: 8px; }
+.comment-author { font-size: 0.82rem; font-weight: 700; color: var(--text-bright); }
+.comment-role { font-size: 0.58rem; padding: 1px 5px; border-radius: 6px; background: rgba(167,139,250,0.1); color: var(--accent); }
+.comment-time { font-size: 0.65rem; color: var(--text-muted); }
+.comment-body { font-size: 0.82rem; color: var(--text-primary); margin-top: 4px; line-height: 1.6; white-space: pre-wrap; }
+</style>
+
+<div class="ann-detail">
+  <% if (success) { %><div class="banner banner-success">✓ <%= success %></div><% } %>
+
+  <div class="card mb-2">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+      <div>
+        <div class="ann-detail-title"><% if (announcement.is_pinned) { %>📌 <% } %><%= announcement.title %></div>
+        <div class="ann-detail-meta">
+          <span>by <strong><%= announcement.author %></strong> (<%= announcement.author_role %>)</span>
+          <span><%= new Date(announcement.created_at).toLocaleDateString() %></span>
+          <% if (announcement.category) { %><span class="badge badge-lavender"><%= announcement.category %></span><% } %>
+        </div>
+      </div>
+      <% if (canPost) { %>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <form method="POST" action="/announcements/<%= announcement.id %>/pin"><button type="submit" class="btn btn-sm btn-secondary"><%= announcement.is_pinned ? 'Unpin' : '📌 Pin' %></button></form>
+          <form method="POST" action="/announcements/<%= announcement.id %>/delete" onsubmit="return confirm('Delete this announcement?')"><button type="submit" class="btn btn-sm btn-danger">Delete</button></form>
+        </div>
+      <% } %>
+    </div>
+    <div class="ann-detail-content"><%= announcement.content %></div>
+  </div>
+
+  <!-- Comments -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:14px;">💬 Comments (<%= comments.length %>)</div>
+
+    <% comments.forEach(c => { %>
+      <div class="comment">
+        <div class="comment-header">
+          <span class="comment-author"><%= c.username %></span>
+          <span class="comment-role"><%= c.role %></span>
+          <span class="comment-time"><%= new Date(c.created_at).toLocaleString() %></span>
+        </div>
+        <div class="comment-body"><%= c.content %></div>
+      </div>
+    <% }); %>
+
+    <% if (comments.length === 0) { %>
+      <p class="text-muted text-sm">No comments yet.</p>
+    <% } %>
+
+    <% if (isStaff) { %>
+      <form method="POST" action="/announcements/<%= announcement.id %>/comment" style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
+        <div class="form-group">
+          <textarea name="content" class="form-textarea" placeholder="Add a comment..." required style="min-height:60px;"></textarea>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">Post Comment</button>
+      </form>
+    <% } else { %>
+      <p class="text-muted text-sm mt-2">Only staff members can comment.</p>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,74 @@
+<%- include('../partials/header') %>
+
+<style>
+.al-filters { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+.al-filter { padding: 5px 12px; border-radius: 16px; font-size: 0.72rem; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--text-secondary); transition: all 0.12s; }
+.al-filter:hover { border-color: var(--accent); color: var(--text-bright); }
+.al-filter.active { background: var(--accent); color: var(--bg-void); border-color: var(--accent); }
+.al-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 0.78rem; }
+.al-type { padding: 2px 8px; border-radius: 6px; font-size: 0.6rem; font-weight: 700; text-transform: uppercase; min-width: 70px; text-align: center; white-space: nowrap; }
+.al-type.mod_action { background: rgba(252,165,165,0.12); color: var(--neon-peach); }
+.al-type.discord_event { background: rgba(125,211,252,0.12); color: var(--neon-blue); }
+.al-type.role_change { background: rgba(249,168,212,0.12); color: var(--neon-pink); }
+.al-type.user_activity { background: rgba(110,231,183,0.12); color: var(--neon-mint); }
+.al-type.setting { background: rgba(253,230,138,0.12); color: var(--neon-yellow); }
+.al-info { flex: 1; min-width: 0; }
+.al-action { color: var(--text-primary); font-weight: 500; }
+.al-detail { font-size: 0.68rem; color: var(--text-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 350px; }
+.al-time { font-size: 0.65rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+.pager { display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 20px; }
+.pager a, .pager span { padding: 6px 12px; border-radius: var(--radius-sm); font-size: 0.78rem; }
+.pager a { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); text-decoration: none; }
+.pager a:hover { border-color: var(--accent); }
+.pager .current { background: var(--accent); color: var(--bg-void); font-weight: 700; }
+</style>
+
+<div class="section-header">
+  <h1 class="section-title">📋 Audit Log</h1>
+</div>
+
+<div class="al-filters">
+  <a href="/audit-log" class="al-filter <%= filter === 'all' ? 'active' : '' %>">Everything</a>
+  <a href="/audit-log?filter=mod_actions" class="al-filter <%= filter === 'mod_actions' ? 'active' : '' %>">Mod Actions</a>
+  <a href="/audit-log?filter=audit_events" class="al-filter <%= filter === 'audit_events' ? 'active' : '' %>">Discord Events</a>
+  <a href="/audit-log?filter=role_changes" class="al-filter <%= filter === 'role_changes' ? 'active' : '' %>">Role Changes</a>
+  <a href="/audit-log?filter=user_activity" class="al-filter <%= filter === 'user_activity' ? 'active' : '' %>">User Activity</a>
+  <a href="/audit-log?filter=settings" class="al-filter <%= filter === 'settings' ? 'active' : '' %>">Settings/CMS</a>
+  <form method="GET" action="/audit-log" style="margin-left:auto;display:flex;gap:6px;">
+    <input type="hidden" name="filter" value="<%= filter %>">
+    <input type="text" name="q" value="<%= query %>" placeholder="Search..." style="padding:5px 10px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:0.78rem;font-family:'Nunito',sans-serif;outline:none;width:160px;">
+    <button type="submit" class="btn btn-sm btn-secondary">Go</button>
+  </form>
+</div>
+
+<p class="text-muted text-sm mb-1"><%= total %> entries</p>
+
+<div class="card" style="padding:0;">
+  <% if (results.length === 0) { %>
+    <div style="padding:40px;text-align:center;" class="text-muted">No audit log entries found.</div>
+  <% } else { %>
+    <% results.forEach(r => { %>
+      <div class="al-row">
+        <span class="al-type <%= r.log_type %>"><%= r.log_type.replace('_', ' ') %></span>
+        <div class="al-info">
+          <div class="al-action"><%= r.action %><% if (r.target) { %> → <strong><%= r.target %></strong><% } %></div>
+          <% if (r.actor) { %><div class="al-detail">by <%= r.actor %><% if (r.detail && r.detail.length < 80) { %> · <%= r.detail %><% } %></div><% } %>
+        </div>
+        <span class="al-time"><%= new Date(r.created_at).toLocaleString() %></span>
+      </div>
+    <% }); %>
+  <% } %>
+</div>
+
+<% if (totalPages > 1) { %>
+  <div class="pager">
+    <% if (page > 1) { %><a href="/audit-log?filter=<%= filter %>&q=<%= query %>&page=<%= page-1 %>">← Prev</a><% } %>
+    <% for (let i = 1; i <= Math.min(totalPages, 10); i++) { %>
+      <% if (i === page) { %><span class="current"><%= i %></span>
+      <% } else { %><a href="/audit-log?filter=<%= filter %>&q=<%= query %>&page=<%= i %>"><%= i %></a><% } %>
+    <% } %>
+    <% if (page < totalPages) { %><a href="/audit-log?filter=<%= filter %>&q=<%= query %>&page=<%= page+1 %>">Next →</a><% } %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

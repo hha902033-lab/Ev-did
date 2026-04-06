@@ -1,0 +1,104 @@
+<%- include('../partials/header') %>
+
+<style>
+.loa-detail { max-width: 700px; }
+.loa-status-large {
+  display: inline-flex; padding: 4px 14px; border-radius: 10px;
+  font-size: 0.82rem; font-weight: 700; text-transform: uppercase;
+}
+.loa-status-large.pending { background: rgba(253,230,138,0.15); color: var(--neon-yellow); }
+.loa-status-large.approved { background: rgba(110,231,183,0.15); color: var(--neon-mint); }
+.loa-status-large.denied { background: rgba(252,165,165,0.15); color: var(--neon-peach); }
+
+.loa-timeline {
+  margin-top: 20px; padding-left: 20px; border-left: 2px solid var(--border);
+}
+.loa-event {
+  position: relative; padding: 0 0 20px 16px;
+}
+.loa-event::before {
+  content: ''; position: absolute; left: -26px; top: 4px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--bg-card);
+}
+.loa-event-time { font-size: 0.68rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+.loa-event-text { font-size: 0.82rem; color: var(--text-primary); margin-top: 2px; }
+</style>
+
+<div class="loa-detail">
+  <% if (success) { %><div class="banner banner-success">✓ <%= success %></div><% } %>
+  <% if (error) { %><div class="banner banner-error">⚠️ <%= error %></div><% } %>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <h2 style="font-size:1.1rem;font-weight:800;">LOA Request #<%= loa.id %></h2>
+      <span class="loa-status-large <%= loa.status.toLowerCase() %>"><%= loa.status %></span>
+    </div>
+
+    <div class="detail-row" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:0.78rem;color:var(--text-muted);">Requested by</span>
+      <span style="font-size:0.78rem;color:var(--text-primary);font-weight:600;">
+        <a href="/staff/<%= loa.user_id %>"><%= loa.requester %></a> (<%= loa.requester_role %>)
+      </span>
+    </div>
+    <div class="detail-row" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:0.78rem;color:var(--text-muted);">Discord</span>
+      <span style="font-size:0.78rem;color:var(--text-primary);"><%= loa.discord_username %></span>
+    </div>
+    <div class="detail-row" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:0.78rem;color:var(--text-muted);">Period</span>
+      <span style="font-size:0.78rem;color:var(--text-primary);font-weight:600;">
+        <%= new Date(loa.start_date).toLocaleDateString() %> — <%= new Date(loa.end_date).toLocaleDateString() %>
+      </span>
+    </div>
+    <div class="detail-row" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:0.78rem;color:var(--text-muted);">Duration</span>
+      <span style="font-size:0.78rem;color:var(--text-primary);">
+        <%= Math.ceil((new Date(loa.end_date) - new Date(loa.start_date)) / (1000*60*60*24)) %> days
+      </span>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px;">Reason</div>
+      <div style="font-size:0.88rem;color:var(--text-primary);line-height:1.6;background:var(--bg-input);padding:12px;border-radius:var(--radius-sm);">
+        <%= loa.reason %>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="loa-timeline">
+      <div class="loa-event">
+        <div class="loa-event-time"><%= new Date(loa.created_at).toLocaleString() %></div>
+        <div class="loa-event-text">Request submitted by <strong><%= loa.requester %></strong></div>
+      </div>
+      <% if (loa.reviewed_at) { %>
+        <div class="loa-event">
+          <div class="loa-event-time"><%= new Date(loa.reviewed_at).toLocaleString() %></div>
+          <div class="loa-event-text">
+            <strong><%= loa.status %></strong> by <strong><%= loa.reviewer_name || 'Unknown' %></strong>
+            <% if (loa.notes) { %><br><span style="color:var(--text-secondary);">Notes: <%= loa.notes %></span><% } %>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Admin Review -->
+  <% if (canApprove && loa.status === 'Pending') { %>
+  <div class="card mt-2">
+    <div class="card-title" style="margin-bottom:12px;">Review Request</div>
+    <form method="POST" action="/loa/<%= loa.id %>/review">
+      <div class="form-group">
+        <label class="form-label">Notes (optional)</label>
+        <textarea name="notes" class="form-textarea" placeholder="Add any notes..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button type="submit" name="action" value="approve" class="btn btn-success">✓ Approve</button>
+        <button type="submit" name="action" value="deny" class="btn btn-danger">✗ Deny</button>
+      </div>
+    </form>
+  </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>

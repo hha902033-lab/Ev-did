@@ -1,0 +1,80 @@
+<%- include('../partials/header') %>
+
+<style>
+.perm-table-wrap {
+  overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-card);
+}
+.perm-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+.perm-table th, .perm-table td {
+  padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.perm-table th { background: var(--bg-deep); color: var(--text-muted); font-weight: 600; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.perm-table th.perm-name { text-align: left; min-width: 140px; position: sticky; left: 0; background: var(--bg-deep); z-index: 2; }
+.perm-table td.perm-name { text-align: left; font-weight: 600; color: var(--text-primary); position: sticky; left: 0; background: var(--bg-card); z-index: 1; font-size: 0.75rem; }
+.perm-table td.check { font-size: 0.85rem; }
+.perm-table tr:hover td { background: rgba(167,139,250,0.03); }
+.perm-table tr:hover td.perm-name { background: var(--bg-card-hover); }
+
+.perm-yes { color: var(--neon-mint); }
+.perm-no { color: var(--text-muted); opacity: 0.3; }
+
+.perm-search {
+  margin-bottom: 16px; max-width: 300px;
+}
+.perm-search input {
+  width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text-primary); font-size: 0.82rem;
+  font-family: 'Nunito', sans-serif; outline: none;
+}
+.perm-search input:focus { border-color: var(--accent); }
+</style>
+
+<div class="section-header">
+  <h1 class="section-title">🔑 Permissions</h1>
+</div>
+
+<div class="perm-search">
+  <input type="text" id="permSearch" placeholder="Filter by permission..." autocomplete="off">
+</div>
+
+<div class="perm-table-wrap">
+  <table class="perm-table">
+    <thead>
+      <tr>
+        <th class="perm-name">Permission</th>
+        <% ROLES.forEach(r => { %>
+          <th style="color:<%= r.color %>;"><%= r.name.replace('Administrator','Admin').replace('Community ','') %></th>
+        <% }); %>
+      </tr>
+    </thead>
+    <tbody>
+      <% Object.keys(PERMISSIONS).forEach(perm => { %>
+        <tr data-perm="<%= perm.toLowerCase() %>">
+          <td class="perm-name"><%= perm %></td>
+          <% ROLES.forEach(r => { %>
+            <td class="check">
+              <% if (r.level >= PERMISSIONS[perm]) { %>
+                <span class="perm-yes">✓</span>
+              <% } else { %>
+                <span class="perm-no">✗</span>
+              <% } %>
+            </td>
+          <% }); %>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<script>
+document.getElementById('permSearch').addEventListener('input', function() {
+  const q = this.value.toLowerCase().trim();
+  document.querySelectorAll('.perm-table tbody tr').forEach(row => {
+    row.style.display = !q || row.dataset.perm.includes(q) ? '' : 'none';
+  });
+});
+</script>
+
+<%- include('../partials/footer') %>
